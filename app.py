@@ -181,6 +181,10 @@ def header():
             )
             or options[0]
         )
+    st.caption(
+        "[Open the public TrendLens dashboard](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site)"
+        " · YouTube watchlist, hashtag activity and sentiment analysis"
+    )
     st.html('<div class="rule"></div>')
     if src == "Import CSV":
         return import_data()

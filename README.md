@@ -2,11 +2,19 @@
 
 **Predicting Emerging Trends and Event Popularity in Social Networks Using a Graph Neural Network**
 
-A Python research prototype for a B.Tech final-year project. Given up to eight consecutive graph snapshots by default, one PyTorch encoder predicts each tracked topic's direction and estimates each event's engagement in the next six hours. The Streamlit interface opens with measured results, so you can demonstrate it without downloading the original dataset or running training first.
+[**Open the public dashboard**](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site) · [Live app guide](live/README.md) · [Viva walkthrough](docs/DEMO.md)
+
+TrendLens combines a live monitoring dashboard with a reproducible Python research project. The public site checks 12 YouTube channels, Mastodon, Bluesky and Hacker News every five minutes while visible. Select a video for a next-day growth score, inspect a hashtag’s seven-day history, or run English BERT sentiment analysis in the browser. A saved timestamp identifies each unavailable feed.
+
+[Graph model](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#research) shows predictions from the historical Reddit experiment, a clickable community network, held-out forecast replay and the effect of removing each graph relation. The separate YouTube model learned from 78,301 daily chart records from India and the US. On 2,028 held-out videos its ROC-AUC was 0.776. This measures historical ranking performance. Current channel scores are experimental.
+
+## Python research dashboard
+
+The B.Tech research project uses a temporal graph neural network. Given up to eight consecutive graph snapshots by default, one PyTorch encoder predicts each tracked topic's direction and estimates each event's engagement in the next six hours. The Streamlit interface opens with measured results, so you can demonstrate it without downloading the original dataset or running training first.
 
 [Open the notebook in Google Colab](https://colab.research.google.com/github/Raghavendra2006-Yadav/Final-Year-project-/blob/main/TrendLens.ipynb) · [Demo notes in Hinglish](docs/DEMO.md) · [Research design](docs/METHODS.md)
 
-## Start here
+## Start the local research app
 
 **On Windows** install 64-bit Python 3.12, extract the project and double-click **Start-Windows.cmd**. It creates a project-local environment, installs the full dependencies on first use and starts Streamlit on the local machine. The first install requires internet access. Close the terminal to stop the server.
 
@@ -101,6 +109,7 @@ The `benchmark` command uses the bundled aggregate graph. It requires no data do
 
 | File | Purpose |
 | --- | --- |
+| `live/` | Public web app, feed adapters, BERT inference, YouTube training, graph explanations and tests |
 | `trendlens/data.py` | Input adapters, cleaning, reproducible simulation |
 | `trendlens/graph.py` | Timestamped edge list, projected graphs and features |
 | `trendlens/model.py` | Graph convolution, GRU, two prediction heads and checkpointing |
@@ -115,6 +124,6 @@ A training run produces `summary.json`, `model.pt`, `forecast.json`, `graph.npz`
 
 - S. Kumar, X. Zhang and J. Leskovec (KDD 2019), [Predicting Dynamic Embedding Trajectory in Temporal Interaction Networks](https://snap.stanford.edu/jodie/). Source of the anonymized Reddit interaction benchmark.
 - R. Jin, X. Liu and T. Murata (2024), [Predicting popularity trend in social media networks with multi-layer temporal graph neural networks](https://doi.org/10.1007/s40747-024-01402-6). Motivation for multi-relation snapshots and the Reddit evaluation.
-- The [methods note](docs/METHODS.md) explains further sources, design choices and limits. No private academic PDFs, account names, original text, access tokens or raw Reddit records are bundled.
+- The [methods note](docs/METHODS.md) explains further sources, design choices and limits. Private research papers, account credentials and raw Reddit records stay out of the repository. A small public feed snapshot contains video titles, public topic names and aggregate statistics for use during outages.
 
 Use authorized data. Review the source provider's terms and your institution's rules before further distribution. The checked-in results are research estimates for historical intervals.
