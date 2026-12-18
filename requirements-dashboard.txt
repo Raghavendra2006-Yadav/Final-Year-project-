@@ -1,0 +1,5 @@
+# For the two precomputed views only. Install requirements.txt to train on a CSV.
+numpy>=1.26,<3
+pandas>=2.2,<3
+streamlit>=1.52,<2
+plotly>=6.1,<8

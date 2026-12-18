@@ -1,0 +1,64 @@
+<style>
+:root {--ink:#162941;--muted:#64758c;--line:#dee5ef;--blue:#3157d6}
+[data-testid="stHeader"] {background:transparent;height:0}
+[data-testid="stMainBlockContainer"] {max-width:1440px;padding:1.5rem 4.25% 2rem;}
+[data-testid="stVerticalBlock"] {gap:.8rem}
+[data-testid="stVerticalBlockBorderWrapper"],[data-testid="stLayoutWrapper"]:has(> [data-testid="stVerticalBlock"]) {border-color:var(--line)}
+div[data-testid="stVerticalBlock"][style*="border"],div[data-testid="stVerticalBlockBorderWrapper"][style*="border"] {background:#fff;border-radius:16px!important;border-color:var(--line)!important;padding:20px 22px!important}
+[data-testid="stVerticalBlock"]:has(> .stElementContainer > .stHtml > .panel-title),
+[data-testid="stVerticalBlock"]:has(> .stElementContainer > [data-testid="stSelectbox"]):has(> [data-testid="stLayoutWrapper"] > .stHorizontalBlock)
+{background:white;border-color:var(--line)!important;border-radius:15px!important;box-shadow:0 2px 3px #314c7007}
+[data-testid="stTabs"] button[role="tab"] p {font-size:15px;font-weight:590}
+[data-testid="stTabs"] [role="tablist"] {gap:23px}
+.brand img {display:block}
+
+.brand {display:flex;align-items:center;gap:12px;color:var(--ink);font-weight:780;font-size:23px;letter-spacing:-.85px}
+.brand span {letter-spacing:0;font-weight:450;font-size:14px;color:var(--muted);padding-left:16px;border-left:1px solid #ced7e5;margin-left:5px}
+.rule {height:1px;background:#dce4ef;margin:4px 0 6px}
+.hero {display:flex;align-items:center;justify-content:space-between;gap:14px;margin:8px 0 12px}
+.hero h1 {font-weight:730;color:var(--ink);font-size:34px;letter-spacing:-1.25px;line-height:1.2;margin:0 0 7px;padding:0}
+.sub,.hint {font-size:14px;color:var(--muted);line-height:1.5}
+.cut {text-align:right;font-size:15px;font-weight:630;color:var(--ink);white-space:nowrap}
+.eyebrow,.headerline {text-transform:uppercase;letter-spacing:1.1px;font-size:11.5px;color:#596c88;font-weight:670}
+.cut .eyebrow {margin-bottom:5px;color:var(--blue)}
+.stats {display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:2px 0 4px}
+.stat {background:white;border:1px solid var(--line);border-radius:15px;padding:18px 20px;box-shadow:0 2px 3px #314c7010}
+.number {font-size:33px;font-weight:710;line-height:1.25;letter-spacing:-1px;margin:5px 0}
+.hint {font-size:13px}
+.small {gap:8px}
+.small .stat {padding:10px 14px;box-shadow:none;background:#f8fafd}
+.small .number {font-size:20px}
+.panel-title {color:var(--ink);font-weight:700;font-size:19px;letter-spacing:-.55px;margin-bottom:3px}
+.signal {display:grid;grid-template-columns:minmax(0,1.45fr) 1fr 1fr .65fr;gap:6px;align-items:center;font-size:13px;height:47px;border-top:1px solid #eaf0f6}
+.signal b {white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-weight:610}
+.signal img {max-width:92%}
+.signal :last-child{text-align:right}
+.signal.headerline {font-size:10px;letter-spacing:.8px;height:28px;border:0}
+.pill {padding:4px 7px;border-radius:7px;width:fit-content;font-size:12px;font-weight:620}
+button[data-baseweb="tab"] {padding:10px 2px!important;height:49px}
+button[data-baseweb="tab"] p {font-weight:600;font-size:15px}
+[data-baseweb="tab-list"] {gap:26px;background:transparent}
+[data-baseweb="tab-panel"] {padding-top:18px}
+[data-baseweb="select"] > div {background:#f7f9fc;border-color:#dfe6f0}
+@media(max-width:1080px) {
+ .brand span{display:none}
+ [data-testid="stMainBlockContainer"]{padding-inline:2%}
+ .stat{padding:13px}
+ .signal {font-size:12px;grid-template-columns:minmax(0,1fr) 0 76px 45px}
+ .signal img,.headerline span:nth-child(2){visibility:hidden}
+}
+@media(max-width:760px) {
+ [data-testid="stMainBlockContainer"]{padding:18px 4%}
+ .brand span{display:block;font-size:12px}
+ .stats{grid-template-columns:repeat(2,1fr);gap:9px}
+ .hero {flex-direction:column;align-items:start;gap:12px;margin:0}
+ .hero h1 {font-size:28px}
+ .cut {text-align:left;font-size:13px;white-space:normal}
+ .number{font-size:26px}
+ .hint,.eyebrow{font-size:11px}
+ .stat{padding:12px}
+ .signal{grid-template-columns:minmax(0,1fr) 0 74px 44px}
+ [data-baseweb="tab-list"]{gap:16px}
+ button[data-baseweb="tab"] p {font-size:13px}
+}
+</style>
