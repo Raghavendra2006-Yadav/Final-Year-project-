@@ -4,9 +4,11 @@
 
 [**Open the public dashboard**](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site) · [Live app guide](live/README.md) · [Viva walkthrough](docs/DEMO.md)
 
-TrendLens combines a live monitoring dashboard with a reproducible Python research project. The public site checks 12 YouTube channels, Mastodon, Bluesky and Hacker News every five minutes while visible. Select a video for a next-day growth score, inspect a hashtag’s seven-day history, or run English BERT sentiment analysis in the browser. A saved timestamp identifies each unavailable feed.
+TrendLens checks public feeds from 12 selected YouTube channels, Mastodon, Bluesky and Hacker News. The dashboard refreshes every five minutes while visible. The public deployment also has an hourly collection schedule. Open [prediction history](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#history) for next-day outcomes or [model monitoring](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#quality) for historical evaluation.
 
-[Graph model](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#research) shows predictions from the historical Reddit experiment, a clickable community network, held-out forecast replay and the effect of removing each graph relation. The separate YouTube model learned from 78,301 daily chart records from India and the US. On 2,028 held-out videos its ROC-AUC was 0.776. This measures historical ranking performance. Current channel scores are experimental.
+The XGBoost release uses **45,011 distinct training videos** from 375,942 chart records in ten markets. On the same 2,028 historical India and US examples, accuracy rose from 73.32% to 74.06% and ROC-AUC from 0.776 to 0.806. An all-new-channel simulation scored 72.58%. Only future settled forecasts can measure current accuracy. See [datasets, training and all 15 capabilities](live/README.md) and the [optional backend](ops/README.md).
+
+The [graph model](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#research) shows a separate historical Reddit experiment, a clickable community network, held-out forecast replay and the effect of removing each graph relation.
 
 ## Python research dashboard
 

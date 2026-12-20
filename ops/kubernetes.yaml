@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: trendlens-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: trendlens-api}
+  template:
+    metadata:
+      labels: {app: trendlens-api}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: api
+          image: trendlens-ops:3
+          ports: [{containerPort: 8000}]
+          envFrom: [{secretRef: {name: trendlens-db}}]
+          readinessProbe:
+            httpGet: {path: /health, port: 8000}
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: 8000}
+          resources:
+            requests: {cpu: 100m, memory: 512Mi}
+            limits: {cpu: "2", memory: 2Gi}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: trendlens-api}
+spec:
+  selector: {app: trendlens-api}
+  ports: [{port: 8000, targetPort: 8000}]
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: trendlens-collector}
+spec:
+  schedule: "5 * * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 600
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          containers:
+            - name: collector
+              image: trendlens-ops:3
+              command: ["python","-m","ops.service"]
+              envFrom: [{secretRef: {name: trendlens-db}}]
+              resources:
+                requests: {cpu: 100m, memory: 128Mi}
+                limits: {cpu: "1", memory: 512Mi}

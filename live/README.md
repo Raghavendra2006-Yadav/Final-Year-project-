@@ -2,11 +2,11 @@
 
 [Open the public site](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site) · [Hinglish viva guide](../docs/DEMO.md) · [Temporal GNN methods](../docs/METHODS.md)
 
-The web app monitors public feeds and runs two browser models. The Graph model tab explores results from the reproducible Python experiment in the parent directory. CSV training and the simulated campus example run in the local Streamlit app.
+The web app monitors public feeds and runs forecasts and on-device models. The Graph model tab explores results from the reproducible Python experiment in the parent directory. CSV training and the simulated campus example run in the local Streamlit app.
 
 ## Run locally
 
-Use Node.js 22 or later. No npm dependencies or API keys are needed. From the repository root run the following.
+Use Node.js 22.13 or later (Node 24 recommended). No npm dependencies or API keys are needed. From the repository root run the following.
 
 ```bash
 cd live
@@ -27,27 +27,55 @@ Open [localhost:5173](http://localhost:5173). Restart the server after source ed
 
 Opening the dashboard, clicking Refresh or leaving it visible for five minutes requests new data. The server caches successful responses for five minutes per running instance. A transient network or server failure gets one retry. Rate limits and explicit retry instructions are respected. Each result includes a capture time. A source may itself report delayed counts.
 
-If a source fails, the app can show cached results or a small [public snapshot](models/fallback.json) collected on 18 December 2026 UTC. The header, row labels and Sources & methods distinguish these states. Scores always use a video's age at capture. The total shown on a partial refresh can include marked saved records. Filters and exports use the same displayed data. Closing the tab stops polling. There is no permanent data collector.
+If a source fails, the app can show cached results or a small [public snapshot](models/fallback.json) collected on 18 December 2026 UTC. The header, row labels and Sources & methods distinguish these states. Scores always use a video's age at capture. The total shown on a partial refresh can include marked saved records. Filters and exports use the same displayed data. Closing the tab stops browser polling. The public deployment also has an hourly schedule for the fixed feeds. A schedule can be delayed or miss a run.
 
 Feed responses are parsed into fixed fields. The server accepts only the named routes and model files. It does not accept an arbitrary URL. Public feed records are cached locally in the browser. Typed sentiment text stays in browser memory until reload unless the visitor exports it. Remote services can see requests for feeds, thumbnails or model files. Public titles are unmoderated and can change.
 
-## What a breakout score measures
+## What changed in version 3
 
-The target is a view count at least 1.5 times as high on the next chart day. For example, a video with 20,000 views would need 30,000 views. The site uses a 24-hour horizon as the practical approximation.
+| # | Capability | Where to see it and its limits |
+| --- | --- | --- |
+| 1 | Periodic collection | The hosted Worker stores compact hourly samples in D1 for 30 days. Local Node uses SQLite. Optional Python collection writes PostgreSQL. |
+| 2 | Prediction vs actual | Prediction history, the public stream and an optional FastAPI service. Each video has one frozen forecast per model version. |
+| 3 | Cross-platform detection | Shared words by default. Optional MiniLM sentence embeddings run locally in a worker and compare cosine similarity across platforms. |
+| 4 | Next-day growth | XGBoost with 14 inputs. The original logistic model remains a benchmark. |
+| 5 | Network exploration | Select a linked headline or historical Reddit community. The optional PyTorch Geometric service aggregates live platform and word associations. |
+| 6 | Multilingual sentiment | English BERT, plus a three-class Hindi and Hinglish classifier trained on 37,872 examples. Manual language selection handles ambiguous input. |
+| 7 | Retraining | Automatic time-validated intercept recalibration on mature labels. The full offline training command can log to MLflow. |
+| 8 | Explanations | Exact path-dependent Tree SHAP in log odds on individual scored videos. An intercept adjustment is separate from the tree effects. |
+| 9 | Unusual activity review | Bursts and high uses per account relative to Mastodon history. These aggregate signals cannot identify bots or confirm manipulation. |
+| 10 | Personal watchlists | Keyword, platform and threshold matching on fresh items. The optional server has opt-in SMTP and Telegram delivery. |
+| 11 | Briefing | Source links and a downloadable digest. Optional FLAN-T5-small selects verbatim English topic phrases using constrained decoding. |
+| 12 | Drift | Browser population stability index on age, views and speed, with at least 20 scored videos. Optional Evidently compares subsequent forecast batches. |
+| 13 | Visual topics | TinyCLIP compares prompt scores, colours and sampled frames for a local file or feed thumbnails. Relative scores depend on the prompts. |
+| 14 | Event pipeline | Optional PostgreSQL outbox, Kafka and bounded Spark coverage replay. |
+| 15 | Deployment | Public Worker with managed D1. [Separate Docker Compose and Kubernetes configurations](../ops/README.md) for service hosting. |
 
-[Trending YouTube Video Statistics](https://www.kaggle.com/datasets/datasnaek/youtube-new) supplied the India and US daily charts. Only video ID, chart date, publication timestamp and views are read. Raw downloads stay outside version control. The script records SHA-256 hashes of the ZIP downloads in [breakout.json](models/breakout.json).
+The public site does not run a PostgreSQL, Kafka, Spark or Kubernetes cluster, send outbound messages, or upload user files for inference. Larger language and image models require network downloads on supported devices. If blocked, use the direct source links, keyword matches and text digest. Match and sentiment outputs are research aids.
 
-1. Begin with 78,301 rows. Remove missing fields, invalid IDs and nonpositive views. Deduplicate by video, market and chart day. Estimate capture at noon UTC because the source lacks exact observation times.
-2. Keep same-market consecutive days with nondecreasing counts and an initial age of 1 hour to 14 days. Pick the first eligible pair per unique video across both markets. This yields 13,755 videos.
-3. Train on 11,658 videos with both days before 1 May 2018. Test on 2,028 starting on or after that date. Exclude 69 pairs crossing the cutoff. IDs are disjoint.
-4. Standardize the log of one plus each feature using training statistics. Fit logistic regression with age in hours, cumulative views and average views per hour. The score is the sigmoid of the intercept plus three signed contributions. These are exact log-odds contributions, with overlapping inputs. They cannot establish causation.
+## Evaluating the YouTube model
 
-| Evaluation on historical videos | Count | ROC-AUC | Brier score |
-| --- | ---: | ---: | ---: |
-| Full held-out cohort | 2,028 | 0.776 | 0.196 |
-| Within the web app's feature limits | 1,886 | 0.795 | 0.185 |
+The target is at least 50% growth over the next chart day. A 20,000 view video needs at least 30,000 views. The hosted app uses a 24-hour horizon. The first valid measurement at or after the deadline, up to 75 minutes late, settles the forecast. Unknown outcomes are excluded. The public read-only endpoints are [summary](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/api/pulse) and [feed and forecast data](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/api/stream). Requests refresh only allowlisted sources. Forecast retention is 90 days. The stream returns the latest 300 and aggregate counts.
 
-The web app withholds scores when any input falls outside its training 1st to 99th percentile. Exact bounds are in the model file. The original sample contains videos that stayed on a trending chart for consecutive days. This selection and the age of the dataset limit transfer to today's channel uploads. ROC-AUC measures ranking on the historical set. A high score cannot guarantee that a video will go viral.
+The [DataSnaek YouTube chart archive](https://www.kaggle.com/datasets/datasnaek/youtube-new) contributes 375,942 daily rows from India, the US, Canada, Germany, France, Great Britain, Japan, South Korea, Mexico and Russia. We require a valid ID, positive views, an age from one hour to two weeks and non-decreasing views on consecutive days in the same market. Dates use noon UTC as a capture approximation. One qualifying pair survives per video. Original IN and US videos take priority over foreign duplicates. Training ends with target days before May 1, 2018. The 45,011 training videos include 11,658 in the original markets. A separate April split of 1,277 examples selects training weight and tree count. The shipped 45 depth-three trees use age, views, speed, upload time, title statistics, rating ratio and earlier channel performance. The live rating count is a proxy for archived likes.
+
+| Historical cohort | Videos | Original accuracy | XGBoost accuracy | Original ROC-AUC | XGBoost ROC-AUC |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| IN and US | 2,028 | 73.32% | 74.06% | 0.776 | 0.806 |
+| India | 1,420 | 68.66% | 69.44% | 0.696 | 0.728 |
+| US | 608 | 84.21% | 84.87% | 0.860 | 0.900 |
+| Additional eight markets | 8,862 | 63.72% | 69.63% | 0.693 | 0.746 |
+| IN and US within supported bounds | 1,886 | 74.13% | 74.76% | 0.795 | 0.824 |
+
+The primary comparison improved from 1,487 to 1,502 correct, with Brier score falling from 0.196 to 0.178. The benchmark was inspected during development. An earlier expanded trial scored 72.53%. Results are exploratory and do not establish a statistically significant improvement or a guarantee for current uploads. With every channel treated as unseen, accuracy is 72.58%. The app withholds scores outside the historical age, view and speed ranges. Only a subset of monitored channels have stored priors. The old charts selected trending videos that persisted for consecutive days, so live eligible videos have a different distribution.
+
+On at least 100 valid recent outcomes the Worker tries fitting a single intercept on the earlier portion, holding back the newest 20% and excluding labels that overlap the validation feature period. It requires both classes, at least 50 usable fitting rows, a Brier improvement above 0.002 and no accuracy loss. It never rewrites old predictions. Full XGBoost tree replacement is manual.
+
+## Hindi and Hinglish sentiment
+
+[Hindi-Sentiment-30K](https://huggingface.co/datasets/satyapal2240/Hindi-Sentiment-30K) contributed 23,883 cleaned training rows and [SentiMix](https://huggingface.co/datasets/RTT1/SentiMix) contributed 13,989. The compact classifier uses hashed word and character features, TF-IDF, logistic regression and a short-text dictionary adjustment. The [release weights and metrics](models/indic.json) report 62.76% accuracy on 2,983 Hindi test examples and 61.17% on 2,995 Hinglish development examples. The development split is not a blind test. Sarcasm, dialect and script switching remain challenging. Check dataset terms before redistribution.
+
+The candidate trainer uses an explicit stricter duplicate check across splits, folding case and removing all but Latin letters and Devanagari characters for the deduplication key. A separate audit of the **same** released weights on these reconstructed splits gave 62.77% on 2,987 Hindi test items and 61.04% on 2,880 Hinglish development items. These sample sets differ from the original release. Use `python live/tools/train_indic.py --evaluate-release` to repeat this audit and omit that option to train a new candidate.
 
 ## English sentiment
 
@@ -59,11 +87,14 @@ This is binary English text sentiment. There is no neutral class. Headlines, sar
 
 The interactive network links the selected community to up to six others by shared authors summed over the final eight intervals. The replay uses 18 held-out windows. For explanations we load the seed-42 checkpoint, zero one relation at a time, then subtract the modified forecast from the full prediction. The resulting effects can interact. No model is retrained during this comparison.
 
-Run these commands from the repository root with the Python environment described in the [main README](../README.md). The YouTube step fetches two public archives if absent. If downloads require a Kaggle login, save the single-file ZIPs containing INvideos.csv and USvideos.csv as `data/youtube/INvideos.csv.kag` and `data/youtube/USvideos.csv.kag`. Model generation was checked using Python 3.12, scikit-learn 1.8.0, pandas 2.2.3 and NumPy 2.3.5.
+Run these commands from the repository root with the Python environment described in the [main README](../README.md). The global trainer verifies ten individual Kaggle ZIPs against [the release manifest](models/global.json). If direct downloads fail, save the original single-file archives under `data/youtube/`, for example `INvideos.csv.kag`. The two-market audit only needs IN and US. The training scripts write candidates under `runs/` to keep the released versions intact. Verify candidate metrics and hashes before promotion. Model generation was checked using Python 3.12, scikit-learn 1.8.0, pandas 2.2.3 and NumPy 2.3.5.
 
 ```bash
 python -m pip install -r requirements-dev.txt
-python live/tools/train_breakout.py
+python -m pip install xgboost-cpu==3.0.4 mlflow-skinny==3.4.0
+python live/tools/audit_release.py
+python live/tools/train_global.py --mlflow
+python live/tools/train_indic.py
 python live/tools/explain_graph.py
 python -m pytest -q
 cd live

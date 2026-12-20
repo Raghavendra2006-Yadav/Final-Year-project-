@@ -1,17 +1,24 @@
-# Viva demo guide
+# TrendLens viva guide
 
-## Public website ka 2-minute demo
+[Public demo](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site) · [Model evidence](../live/models/global.json) · [Deployment options](../ops/README.md)
 
-[TrendLens kholo](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site). Website public hai. Teachers ko login karne ki zaroorat nahi hai.
+## Teen minute ka demo
 
-1. **Overview** par online feeds ka count dikhao. **Sources & methods** mein har source ka capture time hai. Agar network slow hai to saved data ka label dikhega. Visible tab har 5 minute mein refresh karta hai.
-2. **YouTube** mein score wale video par click karo. Maan lo abhi 10,000 views hain. Target agle 24 hours mein 15,000 views ka hai. Model age, views aur views per hour dekhta hai. Har bar log-odds ka contribution dikhata hai. Dash ka matlab input training range ke bahar hai.
-3. **Hashtags** mein kisi tag ka 7-day history kholo. Latest UTC day incomplete ho sakta hai. **Export CSV** se displayed records download karo.
-4. **Sentiment** mein “I love this amazing product” aur “This is awful and terrible” try karo. Pehli baar model download hota hai. Yeh English text ka tone classify karta hai. Hindi aur Hinglish par result reliable nahi maana ja sakta.
-5. **Graph model** par Community 002 select karo. Blue line actual comments aur green line previous intervals se banaya hua forecast hai. Neeche network mein 076 par click karo. Ab linked community ka forecast dikhega. Shared authors ya posts ke messages remove karne se kitna difference hua, woh side ke bars dikhate hain.
+1. **Sources & methods** kholo. Har feed ka time aur live ya saved status dikhao. 12 YouTube channels ke saath Mastodon, Hacker News aur Bluesky bhi hain. Ye selected sample hai.
+2. **YouTube watchlist** mein score wale video ko kholo. Abhi 10,000 views hain toh agle 24 ghante ka target kam se kam 15,000 views hai. Tree SHAP se dikhao ki kis input ne score badhaya ya ghataya. Ye association hai. Isse cause prove nahi hota.
+3. **Prediction history** par original score, due time aur observed views dikhao. Pehla valid count 24 ghante se 25 ghante 15 minute ke beech aana chahiye. Data miss hua toh Unknown rahega. Verified predictions hi live accuracy mein aati hain.
+4. **Model monitor** mein same 2,028 historical IN + US videos par pehle 1,487 aur ab 1,502 correct dikhao. 74.06% historical accuracy hai. Brand new channels ke simulation mein 72.58% tha. Test comparison development mein dekha gaya tha. Ab agla fair test future observations hain.
+5. **Cross-platform trends** mein ek shared topic aur original sources kholo. Unrelated titles bhi similar words use kar sakte hain. Semantic matching optional download hai.
+6. **Sentiment lab** mein “ye bahut accha hai” aur “accha nahi hai” compare karo. **Daily briefing** mein source links verify karo. **Visual trends** mein apni image ya video use karo. File browser mein process hoti hai.
+7. **Temporal graph model** mein community select karke uske neighbours aur forecast replay dikhao. Ye historical JODIE Reddit experiment hai. YouTube score alag trained model deta hai.
 
-**Viva mein kaunsa model kis data par chalega?** Reddit ke 672,447 historical interactions se temporal graph experiment bana. YouTube ka alag logistic regression India aur US ke historical trending videos par train hua. Uska 0.776 ROC-AUC ranking ka metric hai. Ise 77.6% accuracy nahi bolna. BERT-tiny English text ke liye pretrained classifier hai. Live refresh se models retrain nahi hote.
+## Interview mein seedhe jawab
 
+- **Data cleaning kaise ki?** Invalid IDs, invalid dates, repeated chart rows aur decreasing view pairs hataaye. Ek video ka ek consecutive-day example liya. Cross-country duplicate ko training aur test mein split nahi kiya.
+- **Accuracy improved kyun?** Naye experiment mein zyada markets, extra inputs aur XGBoost saath badle. Har change ka individual contribution jaanne ke liye alag ablation chahiye.
+- **Kya bot identify hota hai?** Tag burst aur high uses per account review ke signals hain. Kisi account ko bot declare karne ke liye evidence kaafi nahi hai.
+- **Auto-training kab hoti hai?** 100 valid outcomes ke baad chronological validation ke saath calibration check hota hai. Full tree model ko alag train, log aur approve karna padta hai.
+- **Live deployment mein kya hai?** Public Worker, database, hourly collection aur browser inference. PostgreSQL, FastAPI, Kafka, Spark aur Kubernetes ke liye separate setup repository mein hai. Email aur Telegram opt-in hain.
 ## Local Streamlit walkthrough in 3 minutes
 
 1. **Overview** par Reddit select karo. Pehle batao ki yeh historical data hai. Har point ek 6-hour window ka hai. Blue line actual comments, green dotted line test estimates aur orange diamond next forecast dikhata hai.

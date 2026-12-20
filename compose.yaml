@@ -1,0 +1,41 @@
+x-ops: &ops
+  build:
+    context: .
+    dockerfile: ops/Dockerfile
+  image: trendlens-ops:3
+  environment:
+    TREND_SITE: http://web:5173
+    DATABASE_URL: postgresql://trendlens:${POSTGRES_PASSWORD:?set a URL-safe POSTGRES_PASSWORD}@db:5432/trendlens
+  depends_on:
+    db:
+      condition: service_healthy
+    web:
+      condition: service_started
+services:
+  web:
+    build:
+      context: .
+      dockerfile: live/Dockerfile
+    volumes: ["history:/history"]
+    ports: ["127.0.0.1:5173:5173"]
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: trendlens
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes: ["pg:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trendlens"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  api:
+    <<: *ops
+    ports: ["127.0.0.1:8000:8000"]
+  collector:
+    <<: *ops
+    command: ["python","-m","ops.service","--loop"]
+    restart: unless-stopped
+volumes:
+  pg: {}
+  history: {}

@@ -1,0 +1,15 @@
+**
+!ops/
+!ops/*.py
+!ops/requirements.txt
+!live/
+!live/tools/
+!live/tools/*.mjs
+!live/drizzle/
+!live/drizzle/*.sql
+!live/src/
+!live/src/*
+!live/models/
+!live/models/*.json
+!results/
+!results/reddit.json
