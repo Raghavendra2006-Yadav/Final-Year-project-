@@ -75,7 +75,7 @@ def raw_market(cache, market):
     data["published"] = pd.to_datetime(data.publish_time, utc=True, errors="coerce")
     data["views"] = pd.to_numeric(data.views, errors="coerce")
     data["likes"] = pd.to_numeric(data.likes, errors="coerce").fillna(0)
-    data["title"] = data.title.fillna("")
+    data["title"] = data.title.fillna("").str.strip()
     data["channel_title"] = data.channel_title.fillna("").str.lower().str.strip()
     return data
 
@@ -292,13 +292,37 @@ def train(cache):
     )
 
 
+def verify_release(candidate):
+    for key in (
+        "sourceHashes",
+        "trainMarkets",
+        "train",
+        "rawRows",
+        "version",
+        "trees",
+        "features",
+    ):
+        if candidate[key] != RELEASE[key]:
+            raise ValueError(f"Release mismatch in {key}")
+    for cohort, methods in RELEASE["tests"].items():
+        for method, values in methods.items():
+            for name, expected in values.items():
+                value = candidate["tests"][cohort][method][name]
+                if not math.isclose(value, expected, rel_tol=0, abs_tol=1e-6):
+                    raise ValueError(f"Metric mismatch in {cohort} / {method} / {name}")
+    print("Release trees, training counts and historical metrics reproduced")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--cache", type=Path, default=Path("data/youtube"))
     parser.add_argument("--out", type=Path, default=Path("runs/global.json"))
     parser.add_argument("--mlflow", action="store_true")
+    parser.add_argument("--verify-release", action="store_true")
     args = parser.parse_args()
     report = train(args.cache)
+    if args.verify_release:
+        verify_release(report)
     args.out.parent.mkdir(exist_ok=True, parents=True)
     args.out.write_text(
         json.dumps(report, separators=(",", ":"), allow_nan=False) + "\n"

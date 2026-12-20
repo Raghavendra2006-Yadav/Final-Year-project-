@@ -78,8 +78,6 @@ def topic_graph(packets):
 
 def monitor(records):
     import pandas as pd
-    from evidently.metric_preset import DataDriftPreset
-    from evidently.report import Report
 
     if len(records) < 100:
         return {"status": "collecting", "count": len(records)}
@@ -91,6 +89,9 @@ def monitor(records):
     cur = data[data.captured >= split][cols]
     if min(len(ref), len(cur)) < 50:
         return {"status": "collecting", "count": len(data)}
+    from evidently.metric_preset import DataDriftPreset
+    from evidently.report import Report
+
     report = Report(metrics=[DataDriftPreset()])
     report.run(reference_data=ref, current_data=cur)
     metric = report.as_dict()["metrics"][0]["result"]

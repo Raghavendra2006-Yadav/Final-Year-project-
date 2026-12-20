@@ -57,6 +57,8 @@ The public site does not run a PostgreSQL, Kafka, Spark or Kubernetes cluster, s
 
 The target is at least 50% growth over the next chart day. A 20,000 view video needs at least 30,000 views. The hosted app uses a 24-hour horizon. The first valid measurement at or after the deadline, up to 75 minutes late, settles the forecast. Unknown outcomes are excluded. The public read-only endpoints are [summary](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/api/pulse) and [feed and forecast data](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/api/stream). Requests refresh only allowlisted sources. Forecast retention is 90 days. The stream returns the latest 300 and aggregate counts.
 
+Leading and trailing whitespace is removed from titles before title length, punctuation and character ratios are calculated. Preserve this normalization when comparing runs. Omitting it changed the features of 16 training examples and selected a different model with 1,500 correct predictions. The release check compares the trees, counts and historical metrics.
+
 The [DataSnaek YouTube chart archive](https://www.kaggle.com/datasets/datasnaek/youtube-new) contributes 375,942 daily rows from India, the US, Canada, Germany, France, Great Britain, Japan, South Korea, Mexico and Russia. We require a valid ID, positive views, an age from one hour to two weeks and non-decreasing views on consecutive days in the same market. Dates use noon UTC as a capture approximation. One qualifying pair survives per video. Original IN and US videos take priority over foreign duplicates. Training ends with target days before May 1, 2018. The 45,011 training videos include 11,658 in the original markets. A separate April split of 1,277 examples selects training weight and tree count. The shipped 45 depth-three trees use age, views, speed, upload time, title statistics, rating ratio and earlier channel performance. The live rating count is a proxy for archived likes.
 
 | Historical cohort | Videos | Original accuracy | XGBoost accuracy | Original ROC-AUC | XGBoost ROC-AUC |
@@ -93,7 +95,7 @@ Run these commands from the repository root with the Python environment describe
 python -m pip install -r requirements-dev.txt
 python -m pip install xgboost-cpu==3.0.4 mlflow-skinny==3.4.0
 python live/tools/audit_release.py
-python live/tools/train_global.py --mlflow
+python live/tools/train_global.py --mlflow --verify-release
 python live/tools/train_indic.py
 python live/tools/explain_graph.py
 python -m pytest -q
