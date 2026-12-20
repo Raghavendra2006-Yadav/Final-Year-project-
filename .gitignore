@@ -16,3 +16,6 @@ runs/
 !results/reddit.pt
 !results/campus.pt
 !results/seeds.csv
+
+!results/charts.pt
+!results/wikipedia.pt

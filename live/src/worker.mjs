@@ -52,9 +52,9 @@ export default {
     if(path==='/api/pulse'||path==='/api/stream'){
       const packets=(await Promise.all(Object.keys(feeds).map(k=>pull(k).catch(()=>null)))).filter(Boolean);
       let ledger;
-      try{ledger=await archive(env.DB,JSON.parse(assets['/global.json'][1]),packets)}
+      try{ledger=await archive(env.DB,JSON.parse(assets['/global.json'][1]),packets,Date.now(),JSON.parse(assets['/expanded.json'][1]))}
       catch(err){console.error('TrendLens archive unavailable',String(err.message).slice(0,200));ledger={available:false}}
-      const result=path==='/api/pulse'?{online:packets.length,available:ledger.available,...ledger.summary,version:ledger.version} : {packets,ledger};
+      const result=path==='/api/pulse'?{online:packets.length,available:ledger.available,...ledger.summary,trial:ledger.trial,version:ledger.version} : {packets,ledger};
       return Response.json(result,{headers:{...safety,'Cache-Control':'no-store'}})
     }
     if(/^\/thumb\/[\w-]{11}$/.test(path)){

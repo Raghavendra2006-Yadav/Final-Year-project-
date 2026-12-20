@@ -31,20 +31,28 @@ If a source fails, the app can show cached results or a small [public snapshot](
 
 Feed responses are parsed into fixed fields. The server accepts only the named routes and model files. It does not accept an arbitrary URL. Public feed records are cached locally in the browser. Typed sentiment text stays in browser memory until reload unless the visitor exports it. Remote services can see requests for feeds, thumbnails or model files. Public titles are unmoderated and can change.
 
-## What changed in version 3
+## Experiments and watchlist updates
+
+[Experiments](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#experiments) compares the 14-input XGBoost model with a 21-input candidate. Filter by India or US, inspect the two scores on a fresh video, and open either score for a Tree SHAP breakdown. The live trial joins immutable forecasts on the same ID, capture time, starting views and target. Only equal observed counts settle a pair. Videos already archived before the trial cannot be counted retrospectively. New pairs accumulate as eligible uploads arrive. The monitored model remains the default for historical continuity.
+
+Use the two graph tabs for chronological TGNN experiments on YouTube and Wikipedia. Change the event stream to replay estimated and observed values. The [synopsis audit](../docs/SYNOPSIS_AUDIT.md) lists source data, evaluation boundaries, limitations and checkpoint replay commands.
+
+In [Watchlist](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#alerts), notifications need explicit browser permission. Existing matches are marked known when enabled. Automatic refresh checks the visible tab every five minutes. An email or Telegram link opens a user-controlled draft with the selected public item. It sends no message automatically.
+
+## The 15 capabilities
 
 | # | Capability | Where to see it and its limits |
 | --- | --- | --- |
 | 1 | Periodic collection | The hosted Worker stores compact hourly samples in D1 for 30 days. Local Node uses SQLite. Optional Python collection writes PostgreSQL. |
 | 2 | Prediction vs actual | Prediction history, the public stream and an optional FastAPI service. Each video has one frozen forecast per model version. |
 | 3 | Cross-platform detection | Shared words by default. Optional MiniLM sentence embeddings run locally in a worker and compare cosine similarity across platforms. |
-| 4 | Next-day growth | XGBoost with 14 inputs. The original logistic model remains a benchmark. |
+| 4 | Next-day growth | XGBoost with 14 inputs, with a 21-input model in a paired trial. The original logistic model remains a benchmark. |
 | 5 | Network exploration | Select a linked headline or historical Reddit community. The optional PyTorch Geometric service aggregates live platform and word associations. |
 | 6 | Multilingual sentiment | English BERT, plus a three-class Hindi and Hinglish classifier trained on 37,872 examples. Manual language selection handles ambiguous input. |
 | 7 | Retraining | Automatic time-validated intercept recalibration on mature labels. The full offline training command can log to MLflow. |
 | 8 | Explanations | Exact path-dependent Tree SHAP in log odds on individual scored videos. An intercept adjustment is separate from the tree effects. |
 | 9 | Unusual activity review | Bursts and high uses per account relative to Mastodon history. These aggregate signals cannot identify bots or confirm manipulation. |
-| 10 | Personal watchlists | Keyword, platform and threshold matching on fresh items. The optional server has opt-in SMTP and Telegram delivery. |
+| 10 | Personal watchlists | Keyword, platform and threshold matching on fresh items, opt-in browser notifications and sharing drafts. The optional server has opt-in SMTP and Telegram delivery. |
 | 11 | Briefing | Source links and a downloadable digest. Optional FLAN-T5-small selects verbatim English topic phrases using constrained decoding. |
 | 12 | Drift | Browser population stability index on age, views and speed, with at least 20 scored videos. Optional Evidently compares subsequent forecast batches. |
 | 13 | Visual topics | TinyCLIP compares prompt scores, colours and sampled frames for a local file or feed thumbnails. Relative scores depend on the prompts. |

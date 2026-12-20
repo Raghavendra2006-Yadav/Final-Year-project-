@@ -1,3 +1,4 @@
+import {notifier,composeLinks} from '/notify.mjs';
 import {signals,predictVideo,explainTrees,drift} from '/forecast.mjs';
 import {forecastState} from '/ledger.mjs';
 import {makeAlertList,asItems,flags,connections} from '/signals.mjs';
@@ -173,6 +174,7 @@ const pages = {
   brief:['AI brief','report','Daily briefing','Explore a cited digest of the latest available headlines.'],
   history:['Predictions','archive','Prediction history','Follow saved forecasts through their 24-hour checks.'],
   quality:['Model monitor','activity','Model monitor','Review prediction quality, feature shifts and unusual activity.'],
+  experiments:['Experiments','layers','Model experiments','Compare historical results, then follow both models as new data arrives.'],
   research: [
     'Graph model',
     'graph',
@@ -622,7 +624,7 @@ function overview() {
     })),
   );
   return (
-    '<div class="insight"><div><b>Next-day forecasts</b><p>'+num(eligible.length)+' videos eligible · '+num(items.length)+' above the 50% threshold</p></div>'+link('history',ledger.available?num(ledger.summary.total)+' forecasts saved':'Prediction history')+link('quality','Model monitor')+'</div>'+
+    '<div class="insight"><div><b>Next-day forecasts</b><p>'+num(eligible.length)+' videos eligible · '+num(items.length)+' above the 50% threshold</p></div>'+link('history',ledger.available?num(ledger.summary.total)+' forecasts saved':'Prediction history')+link('quality','Model monitor')+link('experiments','Compare models')+'</div>'+
     '<div class="stats">' +
     stat('YouTube views', compact(views), videos.length + ' recent uploads', 'video', '#d94358') +
     stat(
@@ -1164,12 +1166,14 @@ function showDetail(heading, body) {
   d.showModal();
   d.scrollTop = 0;
 }
-function explainVideo(id) {
+function explainVideo(id,trial=false) {
   const v = videos.find((x) => x.id === id);
   if (!v) return;
-  const p = v.pred;const phi=p?explainTrees(boost,signals(v,v.at,boost)):null;
+  const engine=trial?expanded:boost;
+  const p=trial?predictVideo(engine,v,v.at):v.pred;
+  const phi=p?explainTrees(engine,signals(v,v.at,engine)):null;
   showDetail(
-    'Video forecast',
+    trial?'Expanded model · trial score':'Video forecast',
     '<div class="heroVideo">' +
       thumb(v) +
       '<div><h3>' +
@@ -1192,7 +1196,7 @@ function explainVideo(id) {
           num(p.goal) +
           ' views within 24 hours.</div>' +
           '<div><h3>Why this score?</h3><p class="sub">Tree SHAP · contributions to the predicted log-odds. Feed rating counts approximate historical likes.</p>' +
-          bars(phi.effects,boost.features) +
+          bars(phi.effects,engine.features) +
           '<p class="sub">Base log-odds ' +
           phi.base.toFixed(2)+' and calibration '+p.offset.toFixed(3) +
           ' plus these contributions give the model score. Age and views overlap with views per hour. Effects are descriptive.</p></div>' +
@@ -1232,6 +1236,7 @@ function render() {
     sentiment: sentimentPage,
     links:connectionsView,alerts:alertsView,history:historyView,quality:qualityView,
     brief:()=>'<div id="extension"></div>',media:()=>'<div id="extension"></div>',
+    experiments:experimentsView,
     research: researchPage,
     sources: sourcesPage,
   }[current]();
@@ -1242,7 +1247,8 @@ function render() {
   draw();
   $('#export').disabled = !rows.length;
 }
-let ledger={available:false},boost,mediaURL='',activeCleanup;
+const delivery=notifier(window);
+let ledger={available:false},boost,expanded,chartStudy,wikiStudy,mediaURL='',activeCleanup;
 let rules=[],readAlerts=[];
 try{rules=JSON.parse(localStorage.getItem('tl-rules')||'[]');readAlerts=JSON.parse(localStorage.getItem('tl-read')||'[]')}catch{}
 function remember(){
@@ -1251,10 +1257,93 @@ function remember(){
 const content=()=>asItems(data,videos,tags);
 function highlightAlerts(manual){
  const list=makeAlertList(content(),rules).filter(x=>!readAlerts.includes(x.url));
+ if(manual)delivery.deliver(list);
  const alertNav=$('#nav a[href="#alerts"]');
  if(alertNav){alertNav.querySelector('small')?.remove();if(list.length)alertNav.insertAdjacentHTML('beforeend','<small class="count">'+list.length+'</small>')}
  if(list.length&&current!=='alerts'&&manual)toast(list.length+' new alert matches · Open Watchlist');
 }
+const exactRate=x=>(100*x).toFixed(2)+'%';
+function experimentsView(){
+ if(!expanded||!chartStudy||!wikiStudy)return card('Experiments unavailable','A study could not load. Refresh the page to try again.',link('quality','Open model monitor'));
+ const tab=state.study||'video';
+ const toggle='<div class="options">'+seg('study',[['video','Video growth'],['charts','YouTube graph'],['wiki','Wikipedia graph']],tab)+'</div>';
+ if(tab!=='video')return toggle+studyView(tab);
+ const market=state.region||'IN + US';
+ const trial=ledger.trial;
+ const result=expanded.tests[market],cur=result.expanded,old=result.previous;
+ const delta=100*(cur.accuracy-old.accuracy);
+ const detected=Math.round(cur.positive*cur.recall),missed=cur.positive-detected;
+ const falseAlerts=cur.count-cur.hits-missed;
+ const goalGap=Math.max(0,Math.floor(cur.count*.9)+1-cur.hits);
+ const evidence=(name,m)=>[name,num(m.count),num(m.hits),exactRate(m.accuracy),exactRate(m.precision),exactRate(m.recall),m.f1.toFixed(3),m.rocAuc.toFixed(3),m.brier.toFixed(3)];
+ const lines=(a,b)=>table(['Model','Videos','Correct','Accuracy','Precision','Recall','F1','ROC-AUC','Brier ↓'],[evidence('Current',a),evidence('Expanded',b)]);
+ const earlier=expanded.earlier.tests[market];
+ const compare=[];
+ for(const v of videos){
+  if(v.source!=='live'||!v.pred)continue;
+  const p=predictVideo(expanded,v,v.at);
+  if(p)compare.push({id:v.id,title:v.title,channel:v.channelName,captured:new Date(v.at).toISOString(),views:v.views,goal:p.goal,current:v.pred.score,expanded:p.score,change:p.score-v.pred.score});
+ }
+ rows=compare.sort((a,b)=>Math.abs(b.change)-Math.abs(a.change));
+ const checked=trial?.checked||0;
+ return toggle+
+ '<div class="insight"><div><b>Will views grow at least 50% in 24 hours?</b><p>Both classifiers use the same videos and a 0.50 decision threshold. Each test counts a video once.</p></div>'+
+ seg('region',[['IN + US','Both'],['IN','India'],['US','US']],market)+'</div>'+
+ '<div class="stats">'+stat('Training videos',num(expanded.unique),num(expanded.train)+' weighted daily pairs','video',BLUE)+
+ stat('Expanded accuracy',exactRate(cur.accuracy),(delta>0?'+':'')+delta.toFixed(2)+' pp vs current','trend',TEAL)+
+ stat('Majority baseline',exactRate(cur.majority),num(cur.positive)+' breakouts in this test','layers',BLUE)+
+ stat('Live pairs checked',trial?num(checked):'—',trial?num(trial.paired)+' saved pairs':'Archive unavailable','activity',TEAL)+'</div>'+
+ card('Later test · '+market,'June and July 2021 · first eligible videos · outcomes before 1 August UTC',
+   lines(old,cur)+'<p class="tiny">The current model trained on 2017–18 charts. The expanded model adds later history and seven features. '+num(expanded.validation)+' April and May videos across both markets guided selection. A lower Brier score means smaller probability errors.</p>')+
+ card('Which videos did it miss?','Expanded model · '+market+' · '+num(goalGap)+' more correct decisions needed to exceed 90%',
+   table(['Actual result','Predicted growth ≥ 50%','Predicted growth < 50%'],[
+    ['Grew at least 50%',chip(num(detected)+' caught','green'),chip(num(missed)+' missed','orange')],
+    ['Grew less than 50%',chip(num(falseAlerts)+' false alerts','orange'),num(cur.hits-detected)+' correct']
+   ])+'<p class="tiny">The expanded model flagged '+num(detected)+' of '+num(cur.positive)+' breakouts. Recall changed from '+exactRate(old.recall)+' to '+exactRate(cur.recall)+'. A majority guess always picks the more common outcome.</p>')+
+ card('Live trial','Only forecasts saved at the same instant with identical views and goals can be paired.',
+   (checked?table(['Model','Correct','Checked','Accuracy'],[['Current',num(trial.primaryHits),num(checked),exactRate(trial.primaryHits/checked)],['Expanded',num(trial.candidateHits),num(checked),exactRate(trial.candidateHits/checked)]]):
+   empty(trial?'Waiting for 24-hour outcomes. Missed checks stay unknown.':'No paired results available right now.'))+
+   '<p class="tiny">The current model still drives alerts. The expanded model runs alongside it. A score can change as more views arrive. Saved forecasts stay fixed.</p>',link('history','Prediction history'))+
+ card('Where the models disagree','Fresh videos ranked by absolute score change. Select either score for its explanation. Export includes all '+num(rows.length)+' videos.',
+   rows.length?table(['Video','Current','Expanded','Change'],rows.slice(0,10).map(v=>[
+    '<span class="tiny">'+esc(v.channel)+'</span><br>'+esc(v.title.slice(0,85)),
+    '<button class="textbtn" data-video="'+esc(v.id)+'">'+exactRate(v.current)+'</button>',
+    '<button class="textbtn" data-video="'+esc(v.id)+'" data-trial>'+exactRate(v.expanded)+'</button>',
+    chip((v.change>0?'+':'')+(100*v.change).toFixed(1)+' pp',v.change<0?'orange':'green')
+   ])):empty('Waiting for eligible live videos.'))+
+ card('Earlier test · '+market,'May and June 2018 · a previously examined benchmark',
+   lines(earlier.previous,earlier.expanded)+'<p class="tiny">The earlier expanded fit used only pre-May 2018 outcomes. Its daily windows repeat some videos. The later 2021 model was excluded from this comparison.</p>')+
+ '<div class="note">'+num(expanded.rawRows)+' historical chart records across two archives. Trending charts omit many uploads, and live ratings approximate historical likes. The 90% target applies to the full held-out video set. '+external('https://github.com/Raghavendra2006-Yadav/Final-Year-project-/blob/main/docs/SYNOPSIS_AUDIT.md','Read the project audit')+'</div>';
+}
+function studyView(tab){
+ const wiki=tab==='wiki',g=wiki?wikiStudy:chartStudy;
+ const model=g.scores.test['Temporal GNN'],unit=wiki?'edits':'thousand views';
+ const ix=Number(state[tab+'Event']||0),event=g.events[ix].event;
+ const estimates=g.backtest[ix],actual=g.engagement[ix].slice(-estimates.length),ticks=g.times.slice(-estimates.length);
+ rows=ticks.map((period,i)=>({period,event,unit,observed:actual[i],forecast:estimates[i]}));
+ const trend=model.macro_f1;
+ const high=[...g.topics].sort((a,b)=>b.emerging-a.emerging).slice(0,8);
+ const info=wiki?'The first seven days of JODIE Wikipedia. Editors connect pages. Each edit contributes one interaction. Page IDs are anonymous.':'India and US trending charts. Topic nodes come from Latin title tokens. Categories stand in for events. Each video contributes its first valid daily gain in thousands of views.';
+ return '<div class="insight"><div><b>'+esc(g.audit.source)+'</b><p>'+info+'</p></div>'+chip('Historical')+'</div>'+
+ '<div class="stats">'+stat('Source rows',num(g.audit.rows),num(g.topics.length)+' tracked topics','layers',BLUE)+
+ stat('TGNN macro F1',trend.toFixed(3),'All three directions','graph',TEAL)+
+ stat('TGNN error',num(model.mae),'Mean absolute · '+unit,'activity',BLUE)+
+ stat('Test windows',num(g.splits.test.n),wiki?'3 hours each':'24 hours each','trend',TEAL)+'</div>'+
+ card('Direction and popularity','Chronological test · higher macro F1 is better for direction. Lower MAE and RMSE are better for popularity.',
+ table(['Model','Accuracy','Macro F1','MAE','RMSE','Spearman'],Object.entries(g.scores.test).map(([name,m])=>[
+   name==='Temporal GNN'?chip(name,'green'):esc(name),exactRate(m.accuracy),m.macro_f1.toFixed(3),m.mae.toFixed(2),m.rmse.toFixed(2),m.spearman?.toFixed(3)??'—'
+ ]))+'<p class="tiny">These are three-class direction scores. A high stable-class frequency can inflate accuracy. Video growth has its own binary test.</p>')+
+ card('Forecast replay','Held-out '+unit+' · '+event,chart(ticks,[
+   {name:'Observed',values:actual,color:BLUE},{name:'Temporal GNN',values:estimates,color:TEAL}
+ ],'Each prediction uses the preceding eight windows. Export downloads the displayed intervals.'),
+ selection(tab+'Event',g.events.map((e,i)=>[String(i),e.event]),String(ix),'Event stream'))+
+ card('Next interval · '+esc(g.splits.test.end),'One step beyond the historical window. No observed outcome is included.',
+   '<p class="sub">'+esc(event)+' · forecast '+num(g.events[ix].prediction)+' '+unit+' · last observed '+num(g.events[ix].observed)+'</p>'+
+   table(['Topic','Direction','Emerging','Stable','Declining'],high.map(t=>[esc(t.topic),chip(t.trend),exactRate(t.emerging),exactRate(t.stable),exactRate(t.declining)])))+
+ card('Time split','Training determines the thresholds. Validation selected epoch '+g.bestEpoch+'.',
+ table(['Split','First target','End (exclusive)','Windows'],Object.entries(g.splits).map(([name,s])=>[esc(name),esc(s.start),esc(s.end),num(s.n)])),link('research','Reddit results'));
+}
+
 function historyView(){
  if(!ledger.available)return card('Forecast archive','Live predictions are always separate from historical model tests.',empty(busy?'Checking for saved forecasts…':'Archive unavailable. Refresh to retry.'));
  const a=ledger.summary,c=ledger.calibration;
@@ -1286,15 +1375,21 @@ function qualityView(){
  (alerts.length?table(['Tag','Uses','Accounts','Uses per account','Prior median','Review reason'],alerts.map(x=>[esc('#'+x.tag),x.uses,x.accounts,x.ratio,x.median,esc(x.reason)])):empty('No tag crossed the review rules.'))+
  '<p class="sub">Flag at least 20 uses and five per account, or 30 uses and four times the prior median plus smoothing. Normal fan activity can trigger either rule. Aggregate counts cannot identify individual bots.</p>');
 }
+function shareMatch(item){
+ try{
+  const urls=composeLinks(item);
+  return '<div class="tiny"><a href="'+esc(urls.mail)+'">Email draft</a> · '+external(urls.telegram,'Share via Telegram')+'</div>';
+ }catch{return ''}
+}
 function alertsView(){
  const list=makeAlertList(content(),rules); rows=list;
  return card('Personal watchlist','Rules and read status stay in this browser. Matches update while the page is open.',
  '<div class="options"><input id="watchword" maxlength="60" placeholder="Topic or channel" aria-label="Topic or channel">'+
  selection('watchsource',['All','YouTube','Mastodon','Hacker News','Bluesky'].map(s=>[s,s]),'All','Source')+
  selection('watchscore',[['0','Any score'],['50','YouTube ≥ 50%'],['70','YouTube ≥ 70%'],['90','YouTube ≥ 90%']],'0','Minimum breakout score')+
- '<button class="btn primary" data-watch="add">Add rule</button></div>'+
+ '<button class="btn primary" data-watch="add">Add rule</button><button class="btn" data-watch="notify" '+(delivery.supported()?'':'disabled')+'>'+esc(delivery.label())+'</button></div><p class="tiny">Alerts check new matches while this tab is active. Sharing opens a draft for review.</p>'+
  (rules.map((r,i)=>'<div class="listrow"><span>'+esc(r.keyword||'Any topic')+' · '+esc(r.source)+(r.minimum?' · ≥ '+num(r.minimum)+'%':'')+'</span><button class="link" data-remove="'+i+'">Remove</button></div>').join('')||empty('Try NASA, AI or an all-channel score threshold.')))+
- card('Matching stories',list.length+' live matches · saved feeds excluded',list.map(x=>'<div class="listrow"><div>'+external(x.url,x.title)+'<div class="tiny">'+esc(x.source+' · '+x.metric)+'</div></div>'+(readAlerts.includes(x.url)?'':chip('New','green'))+'</div>').join('')||empty('No live matches yet.'),'<button class="link" data-watch="read">Mark all read</button>')+
+ card('Matching stories',list.length+' live matches · saved feeds excluded',list.map(x=>'<div class="listrow"><div>'+external(x.url,x.title)+'<div class="tiny">'+esc(x.source+' · '+x.metric)+'</div>'+shareMatch(x)+'</div>'+(readAlerts.includes(x.url)?'':chip('New','green'))+'</div>').join('')||empty('No live matches yet.'),'<button class="link" data-watch="read">Mark all read</button>')+
  '<div class="note">Email and Telegram delivery run in the self-hosted service with operator credentials and separate rules. '+external('https://github.com/Raghavendra2006-Yadav/Final-Year-project-/tree/main/ops','Setup guide')+'</div>';
 }
 let semantic=null;
@@ -1359,6 +1454,10 @@ document.addEventListener('click', (e) => {
   if(d.embed)embedTopics();
   if(d.media){mediaURL='/thumb/'+d.media;$('#dialog').close();location.hash='media'}
   if('remove' in d){rules.splice(Number(d.remove),1);remember();render()}
+  if(d.watch==='notify'){
+    delivery.toggle(makeAlertList(content(),rules)).then(message=>{render();toast(message)});
+    return;
+  }
   if(d.watch==='read'){readAlerts=[...new Set([...readAlerts,...rows.map(t=>t.url)])];remember();render()}
   if(d.watch==='add'){
    const keyword=$('#watchword').value.trim(),source=$('#watchsource').value,minimum=Number($('#watchscore').value);
@@ -1368,7 +1467,7 @@ document.addEventListener('click', (e) => {
    if(rules.some(r=>r.keyword===keyword&&source===r.source&&minimum===r.minimum))return toast('This rule is already saved.');
    rules.push({source,minimum,keyword});remember();render()
   }
-  if ('video' in d) explainVideo(d.video);
+  if ('video' in d) explainVideo(d.video,'trial' in d);
   if ('tag' in d) explainTag(d.tag);
   if ('close' in d) $('#dialog').close();
   if (d.social) {
@@ -1404,7 +1503,7 @@ document.addEventListener('input', (e) => {
   }
 });
 document.addEventListener('change', (e) => {
-  const prop = { language:'language',channelFilter: 'channel', topicFilter: 'topic', chartFilter: 'chart' }[
+  const prop = { chartsEvent:'chartsEvent',wikiEvent:'wikiEvent',language:'language',channelFilter: 'channel', topicFilter: 'topic', chartFilter: 'chart' }[
     e.target.id
   ];
   if (prop) {
@@ -1426,8 +1525,8 @@ route();
 updateButton();
 async function start() {
   try {
-    [model, graph, backup,boost] = await Promise.all(
-      ['/breakout.json', '/research.json', '/fallback.json','/global.json'].map(read),
+    [model, graph, backup,boost,expanded,chartStudy,wikiStudy] = await Promise.all(
+      ['/breakout.json', '/research.json', '/fallback.json','/global.json','/expanded.json','/charts.json','/wikipedia.json'].map((url,i)=>i<4?read(url):read(url).catch(()=>null)),
     );
     data = { ...backup };
     try {

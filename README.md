@@ -4,9 +4,19 @@
 
 [**Open the public dashboard**](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site) · [Live app guide](live/README.md) · [Viva walkthrough](docs/DEMO.md)
 
+## What the project predicts
+
+The **temporal GNN** predicts topic direction and engagement from the same graph history. You can now replay the trained weights for Reddit, Wikipedia and YouTube. On the daily YouTube graph, the TGNN had the best macro F1 (0.6674) and Random Forest had the lowest engagement error. The categories are proxies for events.
+
+A **separate XGBoost model** estimates whether an individual video will gain 50% in views within a day. The new candidate uses 78,258 training videos and 191,598 daily examples from two chart archives. On the same 5,046 unseen videos from June and July 2021, it improved accuracy from 58.11% to **81.91%**. The majority baseline was 77.15%. Breakout recall fell from 75.46% to 35.91%. Both versions run in a live comparison while the earlier version continues to power alerts. The 90% target remains open.
+
+[**Compare both models live**](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#experiments) · [**Synopsis vs implementation, results and viva answers**](docs/SYNOPSIS_AUDIT.md)
+
+## Public dashboard
+
 TrendLens checks public feeds from 12 selected YouTube channels, Mastodon, Bluesky and Hacker News. The dashboard refreshes every five minutes while visible. The public deployment also has an hourly collection schedule. Open [prediction history](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#history) for next-day outcomes or [model monitoring](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#quality) for historical evaluation.
 
-The XGBoost release uses **45,011 distinct training videos** from 375,942 chart records in ten markets. On the same 2,028 historical India and US examples, accuracy rose from 73.32% to 74.06% and ROC-AUC from 0.776 to 0.806. An all-new-channel simulation scored 72.58%. Only future settled forecasts can measure current accuracy. See [datasets, training and all 15 capabilities](live/README.md) and the [optional backend](ops/README.md).
+The original 14-input XGBoost release uses **45,011 distinct training videos** from 375,942 chart records in ten markets. On the same 2,028 historical India and US examples, accuracy rose from 73.32% to 74.06% and ROC-AUC from 0.776 to 0.806. An all-new-channel simulation scored 72.58%. Only future settled forecasts can measure current accuracy. See [datasets, training and all 15 capabilities](live/README.md) and the [optional backend](ops/README.md).
 
 The [graph model](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#research) shows a separate historical Reddit experiment, a clickable community network, held-out forecast replay and the effect of removing each graph relation.
 

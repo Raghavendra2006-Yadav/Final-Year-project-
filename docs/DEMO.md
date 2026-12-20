@@ -1,5 +1,7 @@
 # TrendLens viva guide
 
+[Updated results and viva questions](SYNOPSIS_AUDIT.md) · [Try the new experiments](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#experiments)
+
 [Public demo](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site) · [Model evidence](../live/models/global.json) · [Deployment options](../ops/README.md)
 
 ## Teen minute ka demo

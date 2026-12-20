@@ -61,11 +61,14 @@ class Graph:
         )
 
 
-def benchmark():
+def benchmark(name="reddit"):
     """Load the compact aggregate view; no raw posts or author IDs required."""
-    root = Path(__file__).resolve().parents[1] / "results"
-    audit = json.loads((root / "reddit.json").read_text(encoding="utf-8"))["audit"]
-    with np.load(root / "reddit.npz", allow_pickle=False) as data:
+    if name not in ("reddit", "charts", "wikipedia"):
+        raise ValueError("Unknown benchmark")
+    root = Path(__file__).resolve().parents[1]
+    reports = root / "results" if name == "reddit" else root / "live" / "models"
+    audit = json.loads((reports / f"{name}.json").read_text(encoding="utf-8"))["audit"]
+    with np.load(root / "results" / f"{name}.npz", allow_pickle=False) as data:
         if tuple(data["feature_names"]) != FEATURES:
             raise ValueError("Benchmark feature version mismatch.")
         return Graph(

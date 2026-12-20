@@ -20,7 +20,7 @@ PROPOSED = "Temporal GNN"
 
 
 def stamp(g, i):
-    if g.audit["source"] == "JODIE Reddit":
+    if g.audit["source"] in ("JODIE Reddit", "JODIE Wikipedia"):
         day, hour = divmod(i * g.hours, 24)
         return f"D{day + 1:02} {hour:02}h"
     return (g.times[0] + pd.Timedelta(hours=i * g.hours)).strftime("%Y-%m-%d %H:%M")

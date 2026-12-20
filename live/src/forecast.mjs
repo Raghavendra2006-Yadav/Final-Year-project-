@@ -4,11 +4,20 @@ export function signals(row, at, model) {
  const channel=model?.channelStats?.[(row.channelName||'').toLowerCase()]||[.5,0,0];
  const title=Array.from(row.title || '').slice(0,240);
  const d=new Date(row.published);
- return [hours,row.views,row.views/hours,d.getUTCHours(),(d.getUTCDay()+6)%7,title.length,
+ const inputs=[hours,row.views,row.views/hours,d.getUTCHours(),(d.getUTCDay()+6)%7,title.length,
  title.filter(c=>'?!|#'.includes(c)).length,
  title.filter(c=>c.codePointAt(0)>127).length/Math.max(title.length,1),
  title.filter(c=>/\d/.test(c)).length,title.filter(c=>c===' ').length, (row.ratings??0)/row.views,
- channel[0],channel[1],channel[1]?Math.log1p(row.views/hours)-channel[2]:0].map(Math.fround);
+ channel[0],channel[1],channel[1]?Math.log1p(row.views/hours)-channel[2]:0];
+ if(model.features?.length===21){
+   const n=channel[1];
+   inputs.push(n?Math.log1p(hours)-channel[3]:0,
+     n?Math.log1p(1000*(row.ratings??0)/row.views)-channel[4]:0,
+     n?Math.log1p(row.views)-channel[5]:0,channel[6]??.5,
+     title.filter(c=>/[A-Z]/.test(c)).length/Math.max(title.length,1),
+     Number(title.join('').toLowerCase().includes('#short')),Number([0,6].includes(d.getUTCDay())));
+ }
+ return inputs.map(Math.fround);
 }
 export function allowed(model, values){
  return values.every(Number.isFinite)&&values.slice(0,3).every((v,i)=>v>=model.support.low[i]&&v<=model.support.high[i]);
