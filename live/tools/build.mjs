@@ -1,5 +1,5 @@
 // Generate one portable Worker module. No secrets or per-user histories are embedded.
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve, dirname } from 'node:path';
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -9,8 +9,9 @@ export function build(out) {
   const include = (route, type, file) => (assets[route] = [type, read(file)]);
   include('/', 'text/html', 'src/index.html');
   include('/theme.css', 'text/css', 'src/theme.css');
-  for (const file of ['app', 'core', 'bert', 'infer'])
-    include('/' + file + '.mjs', 'text/javascript', 'src/' + file + '.mjs');
+  for (const file of readdirSync(resolve(root,'src')).filter(f=>f.endsWith('.mjs')&&f!=='worker.mjs'))
+    include('/'+file,'text/javascript','src/'+file);
+  for (const f of ['global','indic'])include('/'+f+'.json','application/json','models/'+f+'.json');
   include('/layout.json', 'application/json', 'models/bert-layout.json');
   include('/breakout.json', 'application/json', 'models/breakout.json');
   include('/fallback.json', 'application/json', 'models/fallback.json');
@@ -19,8 +20,8 @@ export function build(out) {
   delete graph.training;
   delete graph.replay;
   assets['/research.json'] = ['application/json', JSON.stringify(graph)];
-  const worker = read('src/worker.mjs')
-    .replace(/^import .*$/m, () => read('src/core.mjs').replace(/^export /gm, ''))
+  const inline=name=>read('src/'+name+'.mjs').replace(/^import .*$/gm,'').replace(/^export (?!default)/gm,'');
+  const worker=['core','forecast','ledger','worker'].map(inline).join('\n')
     .replace('/* @assets */ {}', () => JSON.stringify(assets));
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, worker);

@@ -1,6 +1,17 @@
-import { channels, feeds, breakout, tagStats, parseFeed, csv } from '/core.mjs';
+import {signals,predictVideo,explainTrees,drift} from '/forecast.mjs';
+import {forecastState} from '/ledger.mjs';
+import {makeAlertList,asItems,flags,connections} from '/signals.mjs';
+import {mountBrief} from '/brief.mjs';
+import {mountMedia} from '/media.mjs';
+import { channels, feeds, tagStats, parseFeed, csv } from '/core.mjs';
 const $ = (s) => document.querySelector(s);
 const icons = {
+ archive:'M3 4h18v4H3zM5 8v12h14V8M10 12h4',
+ notice:'M5 16h14l-2-3V9a5 5 0 0 0-10 0v4zM10 20h4',
+ report:'M5 3h14v18H5zM8 7h8M8 11h8M8 15h5',
+ camera:'M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+ activity:'M2 13h5l3-9 4 16 3-7h5',
+ nodes:'M4 6h4v4H4zM16 4h4v4h-4zM10 16h4v4h-4zM8 8l8-2M6 10l5 6M18 8l-5 8',
   overview: 'M3 3h7v8H3zM14 3h7v5h-7zM3 15h7v6H3zM14 12h7v9h-7z',
   video: 'M3 5h18v14H3zM10 9l5 3-5 3z',
   hash: 'M5 9h15M4 15h15M10 3 7 21M17 3l-3 18',
@@ -150,12 +161,18 @@ const pages = {
     'Social feeds',
     'Explore Bluesky conversations and stories on Hacker News.',
   ],
+  links:['Live graph','nodes','Cross-platform trends','Explore overlapping topics across four public networks.'],
+  alerts:['Watchlist','notice','My watchlist','Follow topics, channels and breakout scores on this device.'],
   sentiment: [
     'Sentiment',
     'brain',
     'Sentiment lab',
-    'Run English text through BERT-tiny in your browser.',
+    'Analyze English, Hindi and Hinglish in your browser.',
   ],
+  media:['Media lab','camera','Visual trends','Compare YouTube thumbnails or analyze a photo or video on this device.'],
+  brief:['AI brief','report','Daily briefing','Explore a cited digest of the latest available headlines.'],
+  history:['Predictions','archive','Prediction history','Follow saved forecasts through their 24-hour checks.'],
+  quality:['Model monitor','activity','Model monitor','Review prediction quality, feature shifts and unusual activity.'],
   research: [
     'Graph model',
     'graph',
@@ -189,7 +206,7 @@ let data = {},
   social = [],
   busy = false,
   noticeTimer;
-let state = {
+let state = {filter:'All',edge:0,language:'auto',
   sort: 'score',
   channel: 'all',
   tagOrder: 'uses',
@@ -206,7 +223,7 @@ function toast(s) {
   noticeTimer = setTimeout(() => $('#toast').classList.remove('show'), 3500);
 }
 function route() {
-  const id = location.hash.slice(1);
+  const id = location.hash.slice(1);if(id!=='links')semantic=null;
   current = Object.hasOwn(pages, id) ? id : 'overview';
   query = '';
   $('#side').classList.remove('open');
@@ -247,7 +264,7 @@ function rollup() {
         return {
           ...row,
           hours,
-          pred: breakout(model, row.views, hours),
+          channelName:channels[key][1],pred:predictVideo(boost,{...row,channelName:channels[key][1]},data[key].at,ledger.calibration?.offset||0),
           at: data[key].at,
           source: data[key].source,
         };
@@ -330,13 +347,18 @@ async function sync(manual = false) {
   updateButton();
   freshness();
   try {
-    const results = await Promise.all(Object.keys(feeds).map(getFeed));
+    const stream=await read('/api/stream').catch(()=>null);
+    ledger=stream?.ledger||{available:false};
+    const results = await Promise.all(Object.keys(feeds).map(k=>{
+      const packet=stream?.packets?.find(r=>r.key===k&&r.rows?.length&&Date.now()-r.at<600000);
+      return packet||getFeed(k)
+    }));
     data = Object.fromEntries(results.map((d) => [d.key, d]));
     rollup();
     try {
       localStorage.setItem('tl-feeds-v1', JSON.stringify(data));
     } catch {}
-    if ((current !== 'sentiment' || !$('#sentText')) && current !== 'research') {
+    if (!['research','sentiment','media','brief'].includes(current)&&!(current==='alerts'&&$('#watchword')?.value)&&!(current==='links'&&(semantic||$('#embed')?.disabled))) {
       const input = document.activeElement?.id === 'search' ? $('#search') : null;
       const caret = input?.selectionStart;
       render();
@@ -345,6 +367,7 @@ async function sync(manual = false) {
         $('#search').setSelectionRange(caret, caret);
       }
     } else freshness();
+    highlightAlerts(!manual);
     if (manual)
       toast(
         results.filter((r) => r.source === 'live').length +
@@ -599,6 +622,7 @@ function overview() {
     })),
   );
   return (
+    '<div class="insight"><div><b>Next-day forecasts</b><p>'+num(eligible.length)+' videos eligible · '+num(items.length)+' above the 50% threshold</p></div>'+link('history',ledger.available?num(ledger.summary.total)+' forecasts saved':'Prediction history')+link('quality','Model monitor')+'</div>'+
     '<div class="stats">' +
     stat('YouTube views', compact(views), videos.length + ' recent uploads', 'video', '#d94358') +
     stat(
@@ -785,21 +809,21 @@ let draft = '',
   running = false,
   problem = '';
 function sentimentPage() {
-  rows = analyses.map(({ text, positive, label }) => ({ text, positive, label }));
+  rows = analyses.map(({ text,engine,confidence, positive, label }) => ({ text,engine,confidence, positive, label }));
   return (
     '<div class="pair equal"><section class="panel stack">' +
-    titleBar('Analyze text', 'Paste an English title or post. Keep it under 128 tokens.') +
-    '<textarea id="sentText" maxlength="600" aria-label="English text" placeholder="Enter an English title or post…">' +
+    titleBar('Analyze text','Paste a short headline, comment or review.')+selection('language',[['auto','Auto-detect'],['english','English · BERT'],['indic','Hindi / Hinglish']],state.language,'Sentiment model')+
+    '<textarea id="sentText" maxlength="600" aria-label="Text to analyze" placeholder="Try “Yeh phone bahut accha hai”">' +
     esc(draft) +
     '</textarea><div class="options"><button class="btn primary" data-infer="custom" ' +
     (running ? 'disabled' : '') +
     '>Analyze text</button><button class="btn" data-infer="headlines" ' +
     (running ? 'disabled' : '') +
     '>Analyze 10 headlines</button></div>' +
-    '<p class="sub">First use downloads a 17.6 MB BERT-tiny model. Text stays on your device. The English SST-2 model scores the wording of the text. It can misread sarcasm and neutral headlines.</p></section>' +
+    '<p class="sub">Text stays on this device. English uses BERT-tiny (17.6 MB, binary, up to 128 tokens). Hindi and Hinglish use a 3-class classifier with a short-text dictionary. Auto-detection and sarcasm can be unreliable.</p></section>' +
     card(
       'Sentiment results',
-      'Binary classification · confidence is the chosen class score',
+      'Scores reflect wording, not audience opinion.',
       (problem ? '<div class="notice">' + esc(problem) + '</div>' : '') +
         (running ? '<p class="sub">Loading verified model and analyzing…</p>' : '') +
         (analyses.length
@@ -807,15 +831,15 @@ function sentimentPage() {
               .map(
                 (a) =>
                   '<div class="effect"><div class="spread">' +
-                  chip(a.label, a.label === 'Positive' ? 'green' : 'orange') +
+                  chip(a.label, a.label === 'Positive' ? 'green' : a.label==='Neutral'?'':'orange') +
                   '<b>' +
-                  esc(pct(Math.max(a.positive, 1 - a.positive))) +
+                  esc(pct(a.confidence)) +
                   '</b></div><div class="meter"><i style="width:' +
-                  Math.round(100 * Math.max(a.positive, 1 - a.positive)) +
+                  Math.round(100 * a.confidence) +
                   '%;background:' +
                   (a.label === 'Positive' ? TEAL : ORANGE) +
                   '"></i></div><p class="sub">' +
-                  esc(a.text) +
+                  esc(a.engine)+' · '+esc(a.text) +
                   '</p></div>',
               )
               .join('')
@@ -873,7 +897,7 @@ async function analyze(texts) {
       if (d.i === texts.length - 1) running = false;
       if (current === 'sentiment') render();
     };
-    inference.postMessage({ id: runId, texts });
+    inference.postMessage({ id: runId, texts, mode:state.language });
   } catch {
     fail('This browser could not load the sentiment worker.');
   }
@@ -1100,32 +1124,11 @@ function sourcesPage() {
     ) +
     card(
       'How to read the breakout score',
-      'YouTube · logistic regression',
-      '<div class="stack"><p>We predict whether views will grow by at least 50% over the next day. The inputs are log-transformed age, views and views per hour. We score a video only when all three inputs fall within the central 98% of their individual training ranges.</p>' +
-        supportTable() +
-        '<p>On the ' +
-        num(model.support.count) +
-        ' test videos inside those ranges, ROC-AUC was ' +
-        model.support.auc.toFixed(3) +
-        '. The full test set is reported below.</p>' +
-        '<p>Training used ' +
-        num(model.train) +
-        ' distinct trending videos from India and the US. The ' +
-        num(model.test) +
-        ' test videos start on 1 May 2018. Only videos with consecutive chart entries were eligible. New uploads may behave differently and scores are experimental.</p>' +
-        table(
-          ['ROC-AUC', 'Average precision', 'Test event rate', 'Brier score'],
-          [
-            [
-              model.rocAuc.toFixed(3),
-              model.averagePrecision.toFixed(3),
-              pct(model.testRate),
-              model.brier.toFixed(3),
-            ],
-          ],
-        ) +
-        '<p>The watchlist covers twelve selected channels. Total views are cumulative. Each refresh replaces the previous counts.</p></div>',
-    ) +
+      'YouTube · XGBoost with 14 inputs',
+      '<div class="stack"><p>We predict whether views will grow by at least 50% over the next day. The features include age, views, speed, upload time, title style, interaction rate and prior channel performance. YouTube feed ratings are an approximation of historical likes. Scores are withheld outside the original training ranges for the first three features.</p>'+
+        supportTable()+
+        '<p>We used '+num(boost.rawRows)+' daily trending chart rows from ten markets and trained on '+num(boost.train)+' distinct videos. Test pairs start on 1 May 2018. New channels have no historical prior. Counts are delayed, live scores are experimental, and each forecast is saved once per video and model.</p>'+
+        link('quality','Compare model performance')+'</div>') +
     card(
       'Data and models',
       'Research references',
@@ -1164,7 +1167,7 @@ function showDetail(heading, body) {
 function explainVideo(id) {
   const v = videos.find((x) => x.id === id);
   if (!v) return;
-  const p = v.pred;
+  const p = v.pred;const phi=p?explainTrees(boost,signals(v,v.at,boost)):null;
   showDetail(
     'Video forecast',
     '<div class="heroVideo">' +
@@ -1188,17 +1191,17 @@ function explainVideo(id) {
           '</div>Breakout score for reaching ' +
           num(p.goal) +
           ' views within 24 hours.</div>' +
-          '<div><h3>Why this score?</h3><p class="sub">Each bar shows a change in log-odds relative to the training average.</p>' +
-          bars(p.effects, model.features) +
+          '<div><h3>Why this score?</h3><p class="sub">Tree SHAP · contributions to the predicted log-odds. Feed rating counts approximate historical likes.</p>' +
+          bars(phi.effects,boost.features) +
           '<p class="sub">Base log-odds ' +
-          model.intercept.toFixed(2) +
+          phi.base.toFixed(2)+' and calibration '+p.offset.toFixed(3) +
           ' plus these contributions give the model score. Age and views overlap with views per hour. Effects are descriptive.</p></div>' +
           '<p class="sub">The model learned from older trending videos. A score is an estimate, not a guarantee.</p>'
         : '<p class="note">No score. At least one input falls outside the central 98% of the training examples for that feature.</p>' +
           supportTable(v)) +
       '<div class="options"><button class="btn primary" data-tone="' +
       esc(v.title) +
-      '">Analyze title</button>' +
+      '">Analyze title</button><button class="btn" data-media="'+esc(v.id)+'">Analyze thumbnail</button>' +
       external('https://www.youtube.com/watch?v=' + v.id, 'Open on YouTube') +
       '</div>',
   );
@@ -1217,6 +1220,7 @@ function explainTag(name) {
   );
 }
 function render() {
+  activeCleanup?.();activeCleanup=null;
   rollup();
   chartConfig = null;
   rows = [];
@@ -1226,13 +1230,106 @@ function render() {
     tags: tagPage,
     social: socialPage,
     sentiment: sentimentPage,
+    links:connectionsView,alerts:alertsView,history:historyView,quality:qualityView,
+    brief:()=>'<div id="extension"></div>',media:()=>'<div id="extension"></div>',
     research: researchPage,
     sources: sourcesPage,
   }[current]();
+  if(current==='media'){activeCleanup=mountMedia($('#extension'),mediaURL,videos);mediaURL=''}
+  if(current==='brief')activeCleanup=mountBrief($('#extension'),content());
+  highlightAlerts(false);
   freshness();
   draw();
   $('#export').disabled = !rows.length;
 }
+let ledger={available:false},boost,mediaURL='',activeCleanup;
+let rules=[],readAlerts=[];
+try{rules=JSON.parse(localStorage.getItem('tl-rules')||'[]');readAlerts=JSON.parse(localStorage.getItem('tl-read')||'[]')}catch{}
+function remember(){
+ try{localStorage.setItem('tl-rules',JSON.stringify(rules));localStorage.setItem('tl-read',JSON.stringify(readAlerts.slice(-500)))}catch{toast('Could not persist browser preferences.')}
+}
+const content=()=>asItems(data,videos,tags);
+function highlightAlerts(manual){
+ const list=makeAlertList(content(),rules).filter(x=>!readAlerts.includes(x.url));
+ const alertNav=$('#nav a[href="#alerts"]');
+ if(alertNav){alertNav.querySelector('small')?.remove();if(list.length)alertNav.insertAdjacentHTML('beforeend','<small class="count">'+list.length+'</small>')}
+ if(list.length&&current!=='alerts'&&manual)toast(list.length+' new alert matches · Open Watchlist');
+}
+function historyView(){
+ if(!ledger.available)return card('Forecast archive','Live predictions are always separate from historical model tests.',empty(busy?'Checking for saved forecasts…':'Archive unavailable. Refresh to retry.'));
+ const a=ledger.summary,c=ledger.calibration;
+ const history=ledger.records.map(r=>({...r,state:forecastState(r)})).filter(r=>state.filter==='All'||r.state===state.filter);
+ rows=history.map(r=>({...r,captured:new Date(r.captured).toISOString(),due:new Date(r.due).toISOString(),observed:r.observed?new Date(r.observed).toISOString():''}));
+ return '<div class="stats">'+stat('Forecasts',num(a.total),'First eligible capture per video','trend',BLUE)+
+ stat('Verified',num(a.checked),num(a.unknown)+' missing follow-ups','eye',TEAL)+
+ stat('Live accuracy',a.checked?pct(a.correct/a.checked):'Pending',a.checked?num(a.correct)+' correct outcomes':'Awaiting 24-hour checks','brain',ORANGE)+
+ stat('Capture hours',num(a.periods),num(a.snapshots)+' feed snapshots','layers',BLUE)+'</div>'+
+ card('Prediction history','Latest 300 forecasts · '+ledger.version,
+ '<div class="options">'+seg('filter',['All','Pending','Correct','Miss','Unknown'].map(s=>[s,s]),state.filter)+'</div>'+
+ (history.length?table(['Title','At capture','Score','24h target','Actual','Check due','Result'],history.map(r=>[
+ '<div class="historytitle">'+external('https://www.youtube.com/watch?v='+r.id,r.title)+'<div class="tiny">'+esc(channels[r.channel][1])+' · '+date(r.captured)+'</div></div>',num(r.views),esc(pct(r.score)),num(r.goal),r.actual==null?'—':num(r.actual)+'<div class="tiny">'+date(r.observed)+'</div>',date(r.due),chip(r.state,r.state==='Correct'?'green':r.state==='Miss'?'orange':'')])):empty('No matching predictions yet.')))+
+ card('Verification rules','Each video keeps its original score and target.',
+ '<p>Growth of 50% or more within the next day is the target. A score of 50% or more predicts growth at that level. We compare against the first observed count from 24h to 25h 15m after capture. Missing or inconsistent observations become Unknown and are excluded from accuracy.</p><br><p>Calibration · '+esc(c.status)+' · '+num(c.n)+' verified examples. The system fits an intercept after 100 verified examples and both classes are available. It activates only if later Brier score improves and accuracy holds up.</p>');
+}
+function qualityView(){
+ const {tests}=boost,bt=tests['IN + US'],psi=drift(boost,videos.filter(v=>v.source==='live')),alerts=flags(tags);
+ const rate=a=>(a*100).toFixed(2)+'%';
+ rows=Object.entries(tests).map(([cohort,{baseline:b,boosted:x}])=>({cohort,videos:x.count,old_accuracy:b.accuracy,new_accuracy:x.accuracy,old_roc:b.rocAuc,new_roc:x.rocAuc,brier:x.brier}));
+ return '<div class="stats">'+stat('Chart records',num(boost.rawRows),'10 YouTube markets','layers',BLUE)+stat('Training videos',num(boost.train),'One pair per video','video',TEAL)+stat('Test accuracy',rate(bt.boosted.accuracy),'Previously '+rate(bt.baseline.accuracy),'trend',BLUE)+stat('Test ROC-AUC',bt.boosted.rocAuc.toFixed(3),'2,028 India + US videos','eye',TEAL)+'</div>'+
+ card('XGBoost versus logistic regression','Historical test · 50% decision threshold · lower Brier is better',
+ table(['Market','Videos','Old accuracy','New accuracy','Old AUC','New AUC','New Brier'],rows.map(r=>[esc(r.cohort),num(r.videos),rate(r.old_accuracy),'<b>'+rate(r.new_accuracy)+'</b>',r.old_roc.toFixed(3),r.new_roc.toFixed(3),r.brier.toFixed(3)]))+
+ '<p class="sub">Historical daily trending charts from 2017–18. The original test set informed development. With channel histories hidden, India + US accuracy is '+rate(boost.coldStart.accuracy)+'. Use the forecast archive to track live performance.</p>',link('history','Live results'))+
+ card('Feature drift','Live eligible uploads versus training deciles · population stability index (PSI)',
+ table(['Feature','Live sample','PSI','Review'],psi.map(x=>[esc(x.feature),num(x.count),x.psi==null?'—':x.psi.toFixed(3),chip(x.psi==null?'Need 20 samples':x.psi>.25?'Large shift':x.psi>.1?'Watch':'Small shift',x.psi>.1?'orange':'green')]))+
+ '<p class="sub">Review thresholds of 0.10 and 0.25 are heuristics. The live sample is filtered and can be small. Distribution changes alone cannot establish a loss in accuracy.</p>')+
+ card('Unusual activity','Mastodon · high repetition and volume spikes'+(data.mastodon.source==='live'?'':' · saved'),
+ (alerts.length?table(['Tag','Uses','Accounts','Uses per account','Prior median','Review reason'],alerts.map(x=>[esc('#'+x.tag),x.uses,x.accounts,x.ratio,x.median,esc(x.reason)])):empty('No tag crossed the review rules.'))+
+ '<p class="sub">Flag at least 20 uses and five per account, or 30 uses and four times the prior median plus smoothing. Normal fan activity can trigger either rule. Aggregate counts cannot identify individual bots.</p>');
+}
+function alertsView(){
+ const list=makeAlertList(content(),rules); rows=list;
+ return card('Personal watchlist','Rules and read status stay in this browser. Matches update while the page is open.',
+ '<div class="options"><input id="watchword" maxlength="60" placeholder="Topic or channel" aria-label="Topic or channel">'+
+ selection('watchsource',['All','YouTube','Mastodon','Hacker News','Bluesky'].map(s=>[s,s]),'All','Source')+
+ selection('watchscore',[['0','Any score'],['50','YouTube ≥ 50%'],['70','YouTube ≥ 70%'],['90','YouTube ≥ 90%']],'0','Minimum breakout score')+
+ '<button class="btn primary" data-watch="add">Add rule</button></div>'+
+ (rules.map((r,i)=>'<div class="listrow"><span>'+esc(r.keyword||'Any topic')+' · '+esc(r.source)+(r.minimum?' · ≥ '+num(r.minimum)+'%':'')+'</span><button class="link" data-remove="'+i+'">Remove</button></div>').join('')||empty('Try NASA, AI or an all-channel score threshold.')))+
+ card('Matching stories',list.length+' live matches · saved feeds excluded',list.map(x=>'<div class="listrow"><div>'+external(x.url,x.title)+'<div class="tiny">'+esc(x.source+' · '+x.metric)+'</div></div>'+(readAlerts.includes(x.url)?'':chip('New','green'))+'</div>').join('')||empty('No live matches yet.'),'<button class="link" data-watch="read">Mark all read</button>')+
+ '<div class="note">Email and Telegram delivery run in the self-hosted service with operator credentials and separate rules. '+external('https://github.com/Raghavendra2006-Yadav/Final-Year-project-/tree/main/ops','Setup guide')+'</div>';
+}
+let semantic=null;
+function connectionsView(){
+ const items=semantic?.items||content().filter(x=>x.status==='live');
+ const pairs=connections(items,semantic?.vectors).slice(0,40);
+ rows=pairs.map(({i,j,term,similarity})=>({topic:term,source1:items[i].source,source2:items[j].source,title1:items[i].title,title2:items[j].title,similarity,url1:items[i].url,url2:items[j].url}));
+ const shown=pairs[Math.min(state.edge,Math.max(0,pairs.length-1))];
+ const same=shown?pairs.filter(p=>p.i===shown.i||p.j===shown.i||p.i===shown.j||p.j===shown.j||p.term===shown.term).slice(0,8):[];
+ const nodes=[...new Set(same.flatMap(e=>[e.i,e.j]))];
+ const locations=new Map(nodes.map((k,i)=>[k,[50+35*Math.cos(i*2*Math.PI/nodes.length),50+35*Math.sin(i*2*Math.PI/nodes.length)]]));
+ const picture='<div class="network"><svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">'+same.map(({i,j})=>'<line x1="'+locations.get(i)[0]+'" y1="'+locations.get(i)[1]+'" x2="'+locations.get(j)[0]+'" y2="'+locations.get(j)[1]+'" stroke="#94a8fa" stroke-width="1.1"/>').join('')+'</svg>'+
+ nodes.map((k,i)=>'<a target="_blank" rel="noopener" title="'+esc(items[k].title)+'" aria-label="'+esc(items[k].title)+'" href="'+esc(items[k].url)+'" class="neighbor" style="left:'+locations.get(k)[0]+'%;top:'+locations.get(k)[1]+'%">'+({YouTube:'YT',Mastodon:'M',Bluesky:'BS','Hacker News':'HN'})[items[k].source]+(i+1)+'</a>').join('')+'</div>';
+ return '<div class="options"><button class="btn primary" id="embed" data-embed="run">'+(semantic?'Return to live keywords':'Match by meaning')+'</button><span class="sub" id="embedstatus">'+(semantic?'MiniLM · frozen at '+date(semantic.at):'Optional MiniLM download · about 47 MB, English')+'</span></div>'+
+ (shown?'<div class="pair equal">'+card('Topic connections',items.length+' live items · open a node to read its source',picture)+
+ card(shown.term,semantic?'Cosine similarity · '+shown.similarity.toFixed(2):'Shared wording across networks',
+ [shown.i,shown.j].map(k=>'<div class="listrow"><div>'+chip(items[k].source)+'<p>'+external(items[k].url,items[k].title)+'</p><div class="sub">'+esc(items[k].metric)+'</div></div></div>').join('')+
+ '<p class="sub">Links suggest stories worth comparing. A shared phrase or similar title can refer to different events.</p>')+'</div>'+
+ card('Related headlines','Select a match to inspect its neighborhood. Up to 40 strongest pairs.',rows.map((r,i)=>'<button class="edge" data-set="edge" data-val="'+i+'"><b>'+esc(r.topic)+'</b><span>'+esc(r.source1+' / '+r.source2)+'</span><span class="clip">'+esc(r.title1+' · '+r.title2)+'</span></button>').join('')):card('Cross-platform graph','Connections refresh as new topics appear.',empty('No matching live headlines. Try semantic matching or refresh the feeds.')));
+}
+function embedTopics(){
+ if(semantic){semantic=null;state.edge=0;render();return}
+ const items=content().filter(t=>t.status==='live');
+ if(!items.length){toast('Wait for live data.');return}
+ const w=new Worker('/link-worker.mjs',{type:'module'}),b=$('#embed'),msg=$('#embedstatus');
+ activeCleanup=()=>w.terminate();b.disabled=true;msg.textContent='Preparing MiniLM…';
+ function fail(){w.terminate();b.disabled=false;msg.textContent='Encoder could not load. Keyword matches remain available.'}
+ w.onerror=fail;w.onmessage=({data:d})=>{
+   if(d.error)return fail();
+   if(d.done)msg.textContent='Encoding '+d.done+' / '+items.length;
+   if(d.vectors){w.terminate();semantic={items,vectors:d.vectors,at:Date.now()};state.edge=0;render()}
+ };
+ w.postMessage(items.map(t=>t.title));
+}
+
 function download() {
   const blob = new Blob(['\uFEFF' + csv(rows)], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
@@ -1259,6 +1356,18 @@ document.addEventListener('click', (e) => {
     return;
   }
   const d = b.dataset;
+  if(d.embed)embedTopics();
+  if(d.media){mediaURL='/thumb/'+d.media;$('#dialog').close();location.hash='media'}
+  if('remove' in d){rules.splice(Number(d.remove),1);remember();render()}
+  if(d.watch==='read'){readAlerts=[...new Set([...readAlerts,...rows.map(t=>t.url)])];remember();render()}
+  if(d.watch==='add'){
+   const keyword=$('#watchword').value.trim(),source=$('#watchsource').value,minimum=Number($('#watchscore').value);
+   if(!keyword&&!minimum&&source==='All')return toast('Enter a topic or choose a source or score.');
+   if(minimum&& !['All','YouTube'].includes(source))return toast('Breakout scores are available for YouTube only.');
+   if(rules.length>=25)return toast('Remove a rule before adding another.');
+   if(rules.some(r=>r.keyword===keyword&&source===r.source&&minimum===r.minimum))return toast('This rule is already saved.');
+   rules.push({source,minimum,keyword});remember();render()
+  }
   if ('video' in d) explainVideo(d.video);
   if ('tag' in d) explainTag(d.tag);
   if ('close' in d) $('#dialog').close();
@@ -1295,7 +1404,7 @@ document.addEventListener('input', (e) => {
   }
 });
 document.addEventListener('change', (e) => {
-  const prop = { channelFilter: 'channel', topicFilter: 'topic', chartFilter: 'chart' }[
+  const prop = { language:'language',channelFilter: 'channel', topicFilter: 'topic', chartFilter: 'chart' }[
     e.target.id
   ];
   if (prop) {
@@ -1317,8 +1426,8 @@ route();
 updateButton();
 async function start() {
   try {
-    [model, graph, backup] = await Promise.all(
-      ['/breakout.json', '/research.json', '/fallback.json'].map(read),
+    [model, graph, backup,boost] = await Promise.all(
+      ['/breakout.json', '/research.json', '/fallback.json','/global.json'].map(read),
     );
     data = { ...backup };
     try {

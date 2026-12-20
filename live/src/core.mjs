@@ -50,8 +50,9 @@ export function parseFeed(key, body, at) {
       const title = unescapeXML(s.match(/<title>([\s\S]*?)<\/title>/)?.[1] || '');
       const published = Date.parse(s.match(/<published>([^<]+)<\/published>/)?.[1]);
       const views = s.match(/<media:statistics\b[^>]*\bviews="(\d+)"/)?.[1];
+      const ratings=s.match(/<media:starRating\b[^>]*\bcount="(\d+)"/)?.[1];
       if (id && title && views != null && Number.isFinite(published) && published <= at)
-        rows.push({ id, title, channel: key, published, views: count(views) });
+        rows.push({ id, title, channel: key, published, views: count(views), ...(ratings==null?{}:{ratings:count(ratings)}) });
     }
     return rows;
   }

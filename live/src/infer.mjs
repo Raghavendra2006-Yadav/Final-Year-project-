@@ -1,6 +1,7 @@
 import { loadBert, verified } from '/bert.mjs';
 import { modelBase } from '/core.mjs';
-let model;
+import {isIndic,indicPredict} from '/indic.mjs';
+let model,indic;
 async function read(file) {
   for (const root of ['/weights/', modelBase]) {
     try {
@@ -22,11 +23,22 @@ async function start() {
 }
 self.onmessage = async ({ data }) => {
   try {
-    const predict = await (model ??= start());
-    for (let i = 0; i < data.texts.length; i++)
-      self.postMessage({ id: data.id, i, result: predict(data.texts[i]) });
+    for(let i=0;i<data.texts.length;i++){
+     const text=data.texts[i];
+     const useIndic=data.mode==='indic'||(data.mode!=='english'&&isIndic(text));
+     let result;
+     if(useIndic){
+       const weights=await (indic??=fetch('/indic.json').then(r=>r.json()));
+       result={...indicPredict(text,weights),engine:'Hindi / Hinglish'};
+     } else {
+       const predict=await (model??=start());
+       const a=predict(text);
+       result={...a,confidence:Math.max(a.positive,1-a.positive),engine:'English BERT'};
+     }
+     self.postMessage({id:data.id,i,result});
+    }
   } catch (err) {
-    model = null;
+    model = null;indic=null;
     self.postMessage({ id: data.id, error: err.message });
   }
 };

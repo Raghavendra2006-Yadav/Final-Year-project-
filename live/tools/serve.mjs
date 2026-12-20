@@ -4,6 +4,8 @@ import * as http from 'node:http';
 if (process.env.HTTPS_PROXY && http.setGlobalProxyFromEnv) http.setGlobalProxyFromEnv();
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import {openLocal} from './local-db.mjs';
+const DB=openLocal(process.env.TREND_DB||'local.sqlite');
 const source = process.argv[2] || 'dist/worker.mjs';
 const { default: handler } = await import(pathToFileURL(resolve(source)));
 const arg = (flag) =>
@@ -13,7 +15,7 @@ const host = arg('--host') || '127.0.0.1';
 createServer(async (req, res) => {
   try {
     const q = new Request('http://localhost' + req.url, { method: req.method });
-    const reply = await handler.fetch(q);
+    const reply = await handler.fetch(q,{DB});
     res.writeHead(reply.status, Object.fromEntries(reply.headers.entries()));
     if (reply.body) for await (const chunk of reply.body) res.write(chunk);
     res.end();

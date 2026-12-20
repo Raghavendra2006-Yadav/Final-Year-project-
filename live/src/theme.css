@@ -1030,3 +1030,23 @@ footer {
   border: 4px solid #d5ddff;
   font-size: 17px;
 }
+nav{gap:2px}nav a{padding:8px 12px;font-size:.92rem}
+nav .grouplabel:not(:first-child){margin-top:14px}
+.brand{margin-bottom:21px}
+.sidefoot{padding-top:15px}
+.sidefoot a{padding:10px}
+#side{scrollbar-width:thin}
+.count{margin-left:auto;background:#80ebd4;border-radius:13px;color:#102b49;padding:1px 6px}
+.historytitle{white-space:normal;min-width:225px;max-width:360px}
+.edge{display:grid;width:100%;grid-template-columns:1fr 2fr;gap:8px;text-align:left;border-top:1px solid #e7edf4;padding:14px 6px;color:#475c75}
+.edge b{color:#2746be;overflow-wrap:anywhere}.edge .clip{grid-column:1/-1}
+.edge:hover{background:#f5f8ff}
+.insight{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:16px 21px;border:1px solid #d6dffb;background:linear-gradient(100deg,#eff3ff,#ecf8fc);color:#122944;border-radius:14px}
+.insight>div{margin-right:auto}
+.insight p{font-size:.91rem;color:#465c75;margin:3px 0 0}
+.insight .link{font-size:.9rem}
+#extension{min-width:0} #extension canvas,#extension video{max-width:100%}
+#page select{max-width:100%}
+#page .panel{min-width:0}
+#page input{min-width:0;max-width:100%}
+@media(max-width:565px){.metric .num{font-size:1.42rem}.insight{gap:9px;justify-content:space-between}.insight .link{font-size:.83rem}.edge{grid-template-columns:1fr}.edge .clip{max-width:100%}.historytitle{min-width:145px}}

@@ -1,12 +1,14 @@
 // build.mjs injects our public page, scripts and compact aggregate reports here.
 import { feeds, modelBase, parseFeed } from './core.mjs';
+import { archive } from './ledger.mjs';
 const assets = /* @assets */ {};
 const safety = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Content-Security-Policy':
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://i.ytimg.com https://i3.ytimg.com; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co https://mastodon.social https://public.api.bsky.app https://hn.algolia.com; object-src 'none'; base-uri 'self'; form-action 'none'",
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; worker-src 'self'; media-src 'self' blob:; img-src 'self' blob: data: https://i.ytimg.com https://i3.ytimg.com; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co https://mastodon.social https://public.api.bsky.app https://hn.algolia.com; object-src 'none'; base-uri 'self'; form-action 'none'",
 };
+const workerPolicy={...safety,'Content-Security-Policy':"default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; connect-src 'self' https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co; worker-src 'self' blob:"};
 const failure = (status, message) =>
   Response.json({ error: message }, { status, headers: { 'Cache-Control': 'no-store' } });
 const recent = new Map();
@@ -43,10 +45,25 @@ async function pull(key) {
   return packet;
 }
 export default {
-  async fetch(request) {
+  async fetch(request,env={}) {
     const url = new URL(request.url),
       path = url.pathname;
     if (!['GET', 'HEAD'].includes(request.method)) return failure(405, 'Read only');
+    if(path==='/api/pulse'||path==='/api/stream'){
+      const packets=(await Promise.all(Object.keys(feeds).map(k=>pull(k).catch(()=>null)))).filter(Boolean);
+      let ledger;
+      try{ledger=await archive(env.DB,JSON.parse(assets['/global.json'][1]),packets)}
+      catch(err){console.error('TrendLens archive unavailable',String(err.message).slice(0,200));ledger={available:false}}
+      const result=path==='/api/pulse'?{online:packets.length,available:ledger.available,...ledger.summary,version:ledger.version} : {packets,ledger};
+      return Response.json(result,{headers:{...safety,'Cache-Control':'no-store'}})
+    }
+    if(/^\/thumb\/[\w-]{11}$/.test(path)){
+      try{
+       const r=await fetch('https://i.ytimg.com/vi/'+path.slice(7)+'/mqdefault.jpg',{signal:AbortSignal.timeout(8000),redirect:'error'});
+       if(r.ok && r.headers.get('content-type')?.startsWith('image/jpeg'))return new Response(r.body,{headers:{...safety,'Content-Type':'image/jpeg','Cache-Control':'public,max-age=3600'}});
+      }catch{}
+      return failure(502,'Thumbnail unavailable')
+    }
     if (path.startsWith('/api/')) {
       const key = path.slice(5);
       if (!Object.hasOwn(feeds, key)) return failure(404, 'Unknown feed');
@@ -67,9 +84,9 @@ export default {
     }
     if (path.startsWith('/weights/')) {
       const file = path.slice(9);
-      if (!['pytorch_model.bin', 'vocab.txt'].includes(file)) return failure(404, 'Unknown asset');
+      if (!['pytorch_model.bin', 'vocab.txt','tinyclip.onnx'].includes(file)) return failure(404, 'Unknown asset');
       try {
-        const src = await fetch(modelBase + file, {
+        const src = await fetch(file==='tinyclip.onnx'?'https://huggingface.co/onnx-community/TinyCLIP-ViT-8M-16-Text-3M-YFCC15M-ONNX/resolve/9463a9c508a344c837ffefe9d724f3827bf2dc79/onnx/model_quantized.onnx':modelBase + file, {
           signal: AbortSignal.timeout(45000),
           redirect: 'follow',
         });
@@ -88,7 +105,7 @@ export default {
     if (!Object.hasOwn(assets, path)) return failure(404, 'Not found');
     const [type, body] = assets[path];
     return new Response(request.method === 'HEAD' ? null : body, {
-      headers: { ...safety, 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-cache' },
+      headers: { ...(path.endsWith('-worker.mjs')?workerPolicy:safety), 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-cache' },
     });
   },
 };
