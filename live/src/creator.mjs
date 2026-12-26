@@ -1,3 +1,4 @@
+import {discover,spotlight,leaders} from './discovery.mjs';
 import {channels} from './core.mjs';
 import {topics,topicSummary,cleanProfile,creatorAlerts,categoryForecast,classifyVideo,recommendations} from './interests.mjs';
 import {suggestTopics,refineFeed} from './creator-ai.mjs';
@@ -6,6 +7,10 @@ import {canPush,changePush} from './push-client.mjs';
 const profileKey='tl-interests-v1';
 const pushKey='tl-background';
 const glyphs={
+ trend:'M3 17l6-6 4 4 8-9M15 6h6v6',
+ prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',down:'M6 9l6 6 6-6',
+ more:'M4 12h.3M12 12h.3M20 12h.3',
+ tune:'M3 7h4m5 0h9M3 17h9m5 0h4M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M17 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
  food:'M5 3v6q0 4 6 0V3M8 3v18M18 21V3q-5 4-4 11h4',
  travel:'M3 13l7-3V5q2-6 4 0v5l7 3v2l-7-1v4l2 2v1l-4-1-4 1v-1l2-2v-4l-7 1z',
  entertainment:'M3 9h18v11H3zM3 9l-1-4 18-3 1 4M8 4l3 3M14 3l3 3M10 12l5 2.5-5 2.5z',
@@ -57,7 +62,7 @@ export function createStudio({esc,card,chip,empty,link,selection,compact,thumb,p
   function settings(){
     draft??=cleanProfile(profile);
     const count=draft.cats.reduce((n,c)=>n+sources(c).length,0);
-    const grid=names.map(c=>`<button type="button" class="niche" data-choose="${c}" aria-pressed="${draft.cats.includes(c)}">
+    const grid=names.map(c=>`<button type="button" class="niche" data-cat="${c}" data-choose="${c}" aria-pressed="${draft.cats.includes(c)}">
       ${symbol(c)}<span><b>${topics[c][0]}</b><small>${sources(c).length} channels</small></span><i aria-hidden="true"></i></button>`).join('');
     const details=draft.cats.map(c=>`<div class="topic-row"><b>${topics[c][0]}</b><div class="studio-line">
       ${Object.keys(topics[c][1]).map(s=>`<button type="button" class="minor" aria-pressed="${draft.subs.includes(s)}" data-subtopic="${esc(s)}">${esc(s)}</button>`).join('')}</div>
@@ -65,7 +70,7 @@ export function createStudio({esc,card,chip,empty,link,selection,compact,thumb,p
     return card('What do you create?',`Pick one or more interests from ${Object.keys(channels).length} YouTube channels. You can change them anytime.`,
       `<div class="niche-grid">${grid}</div>
       <div class="studio-line studio-action"><span class="tiny" role="status">${draft.cats.length} selected · ${count} channels</span>
-      ${personal()?'<button class="link" data-studio="cancel">Cancel</button>':''}
+      <button class="link" data-studio="cancel">Cancel</button>
       <button class="btn primary" data-studio="save" ${!draft.cats.length||working?'disabled':''}>${personal()?'Save interests':'Show my trends'}</button></div>
       <details class="studio-fold" ${examples?'open':''}><summary>Suggest interests from my video titles</summary>
       <p class="sub">Paste up to ten titles, one per line. Review suggestions before saving. Text stays on this device.</p>
@@ -92,11 +97,98 @@ export function createStudio({esc,card,chip,empty,link,selection,compact,thumb,p
       <p class="tiny studio-note">${canPush()?'Background alerts check hourly when the tab is closed. Enabling them saves this device’s push subscription, filters and seen video IDs for up to 90 days. Tab alerts run only while open.':'Use in-app matches on this browser. Background alerts need a supported browser and permission.'}</p>`,
       link('alerts','Watchlist'));
   }
+  let slide=0,expanded=false,order='mix',field='views';
+  const search=document.getElementById('find-video');
+  search.addEventListener('input',()=>{limit=12;slide=0;render()});
+  const meta=v=>`${esc(v.channelName)}<i></i>${compact(v.views)} views<i></i>${age((Date.now()-v.published)/36e5)} ago`;
+  const cover=(v,lead=false)=>`<span class="image-fill" data-cat="${v.category}">
+    <span aria-hidden="true" class="cover-fallback">${symbol(v.category)}${esc(v.channelName)}</span>
+    <img alt="" data-cover="${esc(v.id)}" ${lead?'fetchpriority="high"':'loading="lazy"'} referrerpolicy="no-referrer"
+     src="https://i.ytimg.com/vi/${esc(v.id)}/${lead?'maxres':'mq'}default.jpg"></span>`;
+  function feature(picks){
+    if(!picks.length)return '';
+    const i=slide%picks.length,v=picks[i];
+    return `<article class="spotlight" aria-label="Featured videos">
+      <button class="lead-story" data-video="${esc(v.id)}">
+        ${cover(v,true)}
+        <span class="feature-tag">${symbol('trend')} Spotlight</span>
+        <span class="lead-copy"><span class="overline">${topics[v.category][0]}${v.source!=='live'?' &nbsp;·&nbsp; Saved':''}</span>
+        <strong>${esc(v.title)}</strong><span class="byline">${meta(v)}</span></span>
+      </button>
+      ${picks.length<2?'':`<div class="carousel">
+        <button data-studio="prev" aria-label="Previous featured video">${symbol('prev')}</button>
+        <button data-studio="next" aria-label="Next featured video">${symbol('next')}</button>
+      </div><div class="slide-dots" aria-hidden="true">${picks.map((_,n)=>`<i class="${n===i?'on':''}"></i>`).join('')}</div>`}
+    </article>`;
+  }
+  function ranking(list,byChannel){
+    const ranked=leaders(list,field,byChannel);
+    const max=ranked[0]?.[field]||1;
+    return `<article class="leaders">
+      <div class="blocktitle"><h2>Top ${byChannel?'channels':'categories'}</h2>
+        ${selection('rank-by',[['views','Views'],['count','Uploads']],field,'Rank by')}</div>
+      <div class="ranks">${ranked.map(g=>`<button class="rank" data-cat="${g.category}"
+        ${byChannel?'data-video="'+esc(g.top.id)+'"':'data-focus="'+g.category+'"'} aria-label="${esc(g.label)} · ${compact(g[field])} ${field==='views'?'views':'uploads'}">
+        <span class="cat-icon">${symbol(g.category)}</span>
+        <span class="rank-label">${esc(g.label)}</span>
+        <b>${compact(g[field])}</b><span class="meter"><i style="width:${100*g[field]/max}%"></i></span>
+      </button>`).join('')}</div>
+      <div class="rank-note">${field==='views'?'Total views across':'Based on'} ${list.length} ${list.length===1?'video':'videos'} in this feed</div>
+    </article>`;
+  }
+  function tile(v){
+    const [title,,idea]=topics[v.category],liked=profile.liked.includes(v.id);
+    const topic=v.title.split(/\s+[|•]\s+|#/)[0].trim().slice(0,67)||v.sub||title;
+    const badge=v.source!=='live'?'Saved sample':v.pred?pct(v.pred.score)+' breakout':'';
+    return `<article class="film" data-cat="${v.category}">
+      <button class="film-main" data-video="${esc(v.id)}">
+        <span class="still">${cover(v)}${badge?`<span class="film-score">${v.source==='live'?symbol('trend'):''}${badge}</span>`:''}</span>
+        <span class="genre">${title}</span><strong>${esc(v.title)}</strong>
+        <span class="byline">${meta(v)}</span>
+      </button>
+      <details class="movie-actions"><summary aria-label="Video idea and feedback for ${esc(v.title)}" title="Video idea and feedback">${symbol('more')}</summary>
+        <div class="idea">
+          <p class="tiny">${esc([v.sub||title,'Matched by '+v.reason,profile.boosts.includes(v.channel)?'Creator you liked':'',v.ai].filter(Boolean).join(' · '))}</p>
+          <b>Video idea</b><p>${esc('Inspired by “'+topic+'” — '+idea)}</p>
+          <div class="studio-line"><button class="link" data-like="${v.id}" aria-pressed="${liked}">${liked?'Liked · Undo':'More like this'}</button>
+          <button class="link" data-hide="${v.id}">Hide</button><button class="link" data-mute="${v.channel}">Mute channel</button>
+          <a class="link" href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener noreferrer">Watch on YouTube ↗</a></div>
+        </div>
+      </details>
+    </article>`;
+  }
   function view(){
-    if(!personal()||draft)return {html:settings(),rows:[]};
-    const all=recommendations(enriched(),profile);
-    const list=filter?all.filter(v=>v.category===filter):all;
-    const highlights=profile.cats.map(c=>{
+    if(draft)return {html:'<h1>Interests</h1>'+settings(),rows:[]};
+    const mine=personal(),cats=mine?profile.cats:names;
+    const all=recommendations(enriched(),{...profile,cats});
+    const list=discover(all,filter,search.value,order);
+    const searching=!!search.value.trim();
+    const picks=searching||list.length<2?[]:spotlight(list);
+    const lead=picks.length?picks[slide%picks.length]:null;
+    const feed=list.filter(v=>v!==lead);
+    const quick=['food','travel','entertainment','tech','gaming','music','sports','education'].filter(c=>cats.includes(c));
+    const ordered=[...new Set([...quick,...cats])];
+    const main=ordered.slice(0,5);
+    if(filter&&!main.includes(filter))main[main.length-1]=filter;
+    const top=`<div class="discover-title">
+       <h1>${mine?'For you':'Discover trends'}</h1>
+       <div class="studio-line">${mine?link('alerts',matches().length+' alerts'):''}
+         <button class="btn primary" data-studio="edit">${symbol('tune')} ${mine?'Edit interests':'Personalize feed'}</button>
+       </div></div>
+       <div class="filters ${expanded?'expanded':''}" role="group" aria-label="Video categories">
+       <button data-focus="" aria-pressed="${!filter}">All${mine?' interests':''}</button>
+       ${(expanded?ordered:main).map(c=>`<button data-focus="${c}" aria-pressed="${filter===c}">${symbol(c)}${topics[c][0]}</button>`).join('')}
+       ${cats.length>5?`<button data-studio="categories" aria-expanded="${expanded}">${expanded?'Less':'More'} ${symbol('down')}</button>`:''}
+       </div>`;
+    const tools=`<div class="blocktitle films-head"><h2>${searching?'Search results':filter?topics[filter][0]+' videos':mine?'Recommended for you':'Trending videos'}</h2>
+        ${selection('video-order',[['mix','Recommended'],['new','Latest'],['views','Most viewed'],['score','Breakout score']],order,'Sort videos')}</div>`;
+    const deck=`${lead?`<div class="spot-grid">${feature(picks)}${ranking(list,!!filter||cats.length===1)}</div>`:''}
+      <section>${tools}
+        ${feed.length?`<div class="films">${feed.slice(0,limit).map(tile).join('')}</div>`:empty(searching?'No matches in this feed. Try a different title or channel.':'No videos match these interests. Change the filters or check muted channels.')}
+        ${feed.length>limit?'<button class="btn more-picks" data-studio="more">Show more videos</button>':''}
+      </section>`;
+
+    const highlights=cats.map(c=>{
       const s=categoryForecast(all,c);
       return `<button class="topic-forecast" aria-pressed="${filter===c}" data-focus="${c}">
         <span>${symbol(c)} ${topics[c][0]}</span>
@@ -104,33 +196,16 @@ export function createStudio({esc,card,chip,empty,link,selection,compact,thumb,p
         <small>${s.scored} scored of ${s.count} live · ${s.speed===null?'Collecting history':compact(s.speed)+' views/h on '+s.observed+' videos'}</small></button>`;
     }).join('');
     const groups=topicSummary(list).slice(0,5);
-    const trending=groups.length?`<details class="studio-fold" open><summary>Topics to watch · last 72 hours</summary>
+    const trending=groups.length?`<details class="studio-fold"><summary>Topics to watch · last 72 hours</summary>
       ${groups.map(g=>`<button class="subtrend" data-video="${g.top.id}"><span><b>${esc(g.sub)}</b><small>${topics[g.category][0]} · ${g.count} upload${g.count===1?'':'s'} · ${g.channels} channel${g.channels===1?'':'s'}</small></span>
       <span class="clip">${esc(g.top.title)}</span><b>${g.top.pred?pct(g.top.pred.score)+' top score':'Recent'}</b></button>`).join('')}</details>`:'';
-    const bar=`<div class="studio-line"><button class="btn" data-studio="edit">Edit interests</button>${link('alerts',matches().length+' alert match'+(matches().length===1?'':'es'))}</div>`;
-    const cards=list.slice(0,limit).map(v=>{
-      const [title,,idea]=topics[v.category],selected=profile.liked.includes(v.id);
-      const badge=v.source==='live'?(v.pred?chip(pct(v.pred.score)+' breakout score','green'):chip('No score','gray')):chip('Saved sample','orange');
-      const topic=v.title.split(/\s+[|•]\s+|#/)[0].trim().slice(0,67)||v.sub||title;
-      return `<article class="pick">
-      <button class="pick-top" data-video="${esc(v.id)}">${thumb(v)}
-        <span class="pick-body"><span class="studio-line">${chip(title)}${badge}</span>
-        <b>${esc(v.title)}</b><span class="tiny">${esc(v.channelName)} · ${compact(v.views)} views · ${age((Date.now()-v.published)/36e5)} old</span></span></button>
-      <div class="pick-detail"><p class="tiny">${esc([v.sub||title,'Matched by '+v.reason,profile.boosts.includes(v.channel)?'Creator you liked':'',v.ai].filter(Boolean).join(' · '))}</p>
-      <details><summary>Video idea</summary><p>${esc('Inspired by “'+topic+'” — '+idea)}</p></details>
-      <div class="studio-line"><button class="link" data-like="${v.id}" aria-pressed="${selected}">${selected?'Liked · Undo':'More like this'}</button>
-      <button class="link" data-hide="${v.id}">Hide</button><button class="link" data-mute="${v.channel}">Mute channel</button>
-      <a class="link" href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener noreferrer">Watch</a></div></div></article>`;
-    }).join('');
-    const ranked=card(filter?topics[filter][0]+' picks':'Your recommendations','Sorted by breakout score, freshness, recent views and your feedback. Click a thumbnail to inspect the forecast.',
-      `<div class="studio-line">${filter?'<button class="btn" data-focus="">Show all interests</button>':''}
-      ${all.length?`<button class="btn" data-studio="ai" ${busyAI?'disabled':''}>${busyAI?'Analyzing…':'Refine with AI'}</button><span class="tiny">Optional on-device text and thumbnail ranking. First use downloads model files.</span>`:''}</div>
-      <div class="pick-grid">${cards||empty('No videos match these filters. Broaden your subtopics or review muted channels.')}</div>
-      ${list.length>limit?'<button class="btn more-picks" data-studio="more">Show more</button>':''}`);
     const feedback=profile.liked.length+profile.hidden.length+profile.muted.length?
       `<div class="studio-line"><span class="tiny">${profile.liked.length} liked · ${profile.hidden.length} hidden · ${profile.muted.length} muted channels</span><button class="link" data-studio="reset">Reset feedback</button></div>`:'';
-    return {html:card('Next 24 hours','Select a category to filter. Expected breakouts sum video scores for a 50% view gain. Views/h uses six-hour history.',
-      `<div class="forecast-grid">${highlights}</div>${trending}`,bar)+deliveryPanel()+ranked+feedback+channelList(),rows:videoCSV(list)};
+    const forecasts=`<details class="panel studio-fold"><summary>Category forecasts · next 24 hours</summary>
+       <p class="sub">Expected breakouts add up the scores for a 50% view gain. Views per hour use the last six hours of observations.</p>
+       <div class="forecast-grid">${highlights}</div>${trending}</details>`;
+    const refine=mine&&list.length?`<div class="studio-line"><button class="btn" data-studio="ai" ${busyAI?'disabled':''}>${busyAI?'Analyzing…':'Refine with AI'}</button><span class="tiny">Optional on-device text and thumbnail ranking. First use downloads model files.</span></div>`:'';
+    return {html:top+deck+refine+feedback+forecasts+(mine?deliveryPanel():'')+channelList(),rows:videoCSV(list)};
   }
   async function handle(button){
     const d=button.dataset,op=d.studio;
@@ -139,15 +214,22 @@ export function createStudio({esc,card,chip,empty,link,selection,compact,thumb,p
     let sync=false,top=false;
     if(d.choose){draft.cats=toggle(draft.cats,d.choose);draft=cleanProfile(draft)}
     if(d.subtopic)draft.subs=toggle(draft.subs,d.subtopic);
-    if('focus' in d){filter=filter===d.focus?'':d.focus;limit=12}
+    if('focus' in d){filter=d.focus;limit=12;slide=0;expanded=false;top=true}
+    if(op==='categories')expanded=!expanded;
+    if(op==='next'||op==='prev'){
+      const count=document.querySelectorAll('.slide-dots i').length;
+      slide=(slide+(op==='next'?1:count-1))%count;
+    }
     if(op==='more')limit+=12;
-    if(op==='edit'){draft=cleanProfile(profile);top=true}
+    if(op==='edit'){draft=cleanProfile(profile);top=true;if(location.hash&&location.hash!=='#creator')location.hash='creator'}
     if(op==='cancel'){examples='';draft=null;top=true}
     if(op==='save'){
+      search.value='';slide=0;expanded=false;
       profile=cleanProfile(draft);draft=null;filter='';limit=12;examples='';extras={};sync=true;top=true;
       toast('Interests saved. Your feed and alerts now use these filters.');
     }
     if(op==='clear'){
+      search.value='';slide=0;expanded=false;
       if(background)await updatePush('stop');
       if(delivery.enabled())await delivery.toggle([]);
       profile=cleanProfile();draft=null;extras={};examples='';filter='';limit=12;
@@ -191,7 +273,11 @@ export function createStudio({esc,card,chip,empty,link,selection,compact,thumb,p
     if(sync&&delivery.enabled())delivery.remember(matches());
     if(sync&&background)updatePush(profile.paused?'stop':'save');
     render();
-    if(top)window.scrollTo(0,0);
+    if(op==='next'||op==='prev'||op==='categories')document.querySelector('[data-studio="'+op+'"]')?.focus({preventScroll:true});
+    if(top){
+      window.scrollTo(0,0);
+      if('focus' in d)document.querySelector('.filters [aria-pressed="true"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+    }
     else if(!op||op==='more'){
       const name=['choose','subtopic','focus','like','studio'].find(k=>k in d);
       if(name)document.querySelector('[data-'+name+'="'+CSS.escape(d[name])+'"]')?.focus({preventScroll:true});
@@ -200,6 +286,8 @@ export function createStudio({esc,card,chip,empty,link,selection,compact,thumb,p
   document.addEventListener('click',e=>{const b=e.target.closest('button');if(b)handle(b)});
   document.addEventListener('input',e=>{if(e.target.id==='creator-titles')examples=e.target.value});
   document.addEventListener('change',e=>{
+    if(e.target.id==='rank-by'){field=e.target.value;render();document.getElementById('rank-by')?.focus({preventScroll:true})}
+    if(e.target.id==='video-order'){order=e.target.value;limit=12;render();document.getElementById('video-order')?.focus({preventScroll:true})}
     if(e.target.id==='setup-min')draft.minimum=Number(e.target.value);
     if(e.target.id==='creator-min'){
       if(working){e.target.value=String(profile.minimum);return}

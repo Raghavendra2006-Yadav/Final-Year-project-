@@ -1,0 +1,849 @@
+{
+  "results/charts.npz": {
+    "sha256": "42ef65a59d587a112eaa1e5d01e502d746fd39f4d87748b311755fd4fa5dcd35",
+    "bytes": 69708,
+    "rows": 83,
+    "arrays": {
+      "topics": {
+        "shape": [
+          24
+        ],
+        "dtype": "<U12"
+      },
+      "events": {
+        "shape": [
+          14
+        ],
+        "dtype": "<U13"
+      },
+      "times": {
+        "shape": [
+          83
+        ],
+        "dtype": "<U25"
+      },
+      "features": {
+        "shape": [
+          83,
+          38,
+          15
+        ],
+        "dtype": "float32"
+      },
+      "edges": {
+        "shape": [
+          83,
+          2,
+          38,
+          38
+        ],
+        "dtype": "float32"
+      },
+      "counts": {
+        "shape": [
+          83,
+          24
+        ],
+        "dtype": "float32"
+      },
+      "engagement": {
+        "shape": [
+          83,
+          14
+        ],
+        "dtype": "float32"
+      },
+      "feature_names": {
+        "shape": [
+          15
+        ],
+        "dtype": "<U16"
+      },
+      "relations": {
+        "shape": [
+          2
+        ],
+        "dtype": "<U13"
+      }
+    }
+  },
+  "results/december.npz": {
+    "sha256": "9e969bd57cc524d8c96570a93dbccc569aa430c7a1d69d30c7abff855e6a8e1f",
+    "bytes": 25856,
+    "rows": 21,
+    "arrays": {
+      "topics": {
+        "shape": [
+          24
+        ],
+        "dtype": "<U12"
+      },
+      "events": {
+        "shape": [
+          11
+        ],
+        "dtype": "<U13"
+      },
+      "times": {
+        "shape": [
+          21
+        ],
+        "dtype": "<U25"
+      },
+      "features": {
+        "shape": [
+          21,
+          35,
+          15
+        ],
+        "dtype": "float32"
+      },
+      "edges": {
+        "shape": [
+          21,
+          2,
+          35,
+          35
+        ],
+        "dtype": "float32"
+      },
+      "counts": {
+        "shape": [
+          21,
+          24
+        ],
+        "dtype": "float32"
+      },
+      "engagement": {
+        "shape": [
+          21,
+          11
+        ],
+        "dtype": "float32"
+      },
+      "feature_names": {
+        "shape": [
+          15
+        ],
+        "dtype": "<U16"
+      },
+      "relations": {
+        "shape": [
+          2
+        ],
+        "dtype": "<U13"
+      }
+    }
+  },
+  "results/reddit.npz": {
+    "sha256": "ea6649def8d600a3db00d769639512b4a99652dfb323ec9c28426ead232acc0a",
+    "bytes": 386684,
+    "rows": 124,
+    "arrays": {
+      "topics": {
+        "shape": [
+          48
+        ],
+        "dtype": "<U13"
+      },
+      "events": {
+        "shape": [
+          48
+        ],
+        "dtype": "<U14"
+      },
+      "times": {
+        "shape": [
+          124
+        ],
+        "dtype": "<U25"
+      },
+      "features": {
+        "shape": [
+          124,
+          96,
+          15
+        ],
+        "dtype": "float32"
+      },
+      "edges": {
+        "shape": [
+          124,
+          2,
+          96,
+          96
+        ],
+        "dtype": "float32"
+      },
+      "counts": {
+        "shape": [
+          124,
+          48
+        ],
+        "dtype": "float32"
+      },
+      "engagement": {
+        "shape": [
+          124,
+          48
+        ],
+        "dtype": "float32"
+      },
+      "feature_names": {
+        "shape": [
+          15
+        ],
+        "dtype": "<U16"
+      },
+      "relations": {
+        "shape": [
+          2
+        ],
+        "dtype": "<U13"
+      }
+    }
+  },
+  "results/wikipedia.npz": {
+    "sha256": "f7ce4af41e67434dd30a3a320acdf8616cddba66162c57b9ef37595d07a63010",
+    "bytes": 19917,
+    "rows": 56,
+    "arrays": {
+      "topics": {
+        "shape": [
+          24
+        ],
+        "dtype": "<U8"
+      },
+      "events": {
+        "shape": [
+          24
+        ],
+        "dtype": "<U9"
+      },
+      "times": {
+        "shape": [
+          56
+        ],
+        "dtype": "<U25"
+      },
+      "features": {
+        "shape": [
+          56,
+          48,
+          15
+        ],
+        "dtype": "float32"
+      },
+      "edges": {
+        "shape": [
+          56,
+          2,
+          48,
+          48
+        ],
+        "dtype": "float32"
+      },
+      "counts": {
+        "shape": [
+          56,
+          24
+        ],
+        "dtype": "float32"
+      },
+      "engagement": {
+        "shape": [
+          56,
+          24
+        ],
+        "dtype": "float32"
+      },
+      "feature_names": {
+        "shape": [
+          15
+        ],
+        "dtype": "<U16"
+      },
+      "relations": {
+        "shape": [
+          2
+        ],
+        "dtype": "<U13"
+      }
+    }
+  },
+  "training/baseline.npz": {
+    "sha256": "ecd6b467410a13c99997bee0891acd43612b4e4f78bebb145f2a8ca8b494df43",
+    "bytes": 306239,
+    "rows": 13755,
+    "train": 11658,
+    "test": 2028,
+    "arrays": {
+      "X": {
+        "shape": [
+          13755,
+          3
+        ],
+        "dtype": "float64"
+      },
+      "y": {
+        "shape": [
+          13755
+        ],
+        "dtype": "bool"
+      },
+      "columns": {
+        "shape": [
+          3
+        ],
+        "dtype": "<U14"
+      },
+      "train": {
+        "shape": [
+          13755
+        ],
+        "dtype": "bool"
+      },
+      "test": {
+        "shape": [
+          13755
+        ],
+        "dtype": "bool"
+      }
+    }
+  },
+  "training/campus.npz": {
+    "sha256": "cadd0c81d367aa6e05b04704ca451f2e44546297be93f55db77559cf549622b8",
+    "bytes": 254251,
+    "rows": 336,
+    "arrays": {
+      "topics": {
+        "shape": [
+          15
+        ],
+        "dtype": "<U11"
+      },
+      "events": {
+        "shape": [
+          5
+        ],
+        "dtype": "<U15"
+      },
+      "times": {
+        "shape": [
+          336
+        ],
+        "dtype": "<U25"
+      },
+      "features": {
+        "shape": [
+          336,
+          20,
+          15
+        ],
+        "dtype": "float32"
+      },
+      "edges": {
+        "shape": [
+          336,
+          2,
+          20,
+          20
+        ],
+        "dtype": "float32"
+      },
+      "counts": {
+        "shape": [
+          336,
+          15
+        ],
+        "dtype": "float32"
+      },
+      "engagement": {
+        "shape": [
+          336,
+          5
+        ],
+        "dtype": "float32"
+      },
+      "feature_names": {
+        "shape": [
+          15
+        ],
+        "dtype": "<U16"
+      },
+      "relations": {
+        "shape": [
+          2
+        ],
+        "dtype": "<U13"
+      }
+    }
+  },
+  "training/december.npz": {
+    "sha256": "152b9a5d4c2fb8d3fc38d13f27e001c81a38c0061ad8617fea813514bd618f04",
+    "bytes": 1261089,
+    "rows": 7203,
+    "train": 4768,
+    "test": 2167,
+    "validation": 959,
+    "dev": 3458,
+    "arrays": {
+      "X": {
+        "shape": [
+          7203,
+          61
+        ],
+        "dtype": "float64"
+      },
+      "columns": {
+        "shape": [
+          61
+        ],
+        "dtype": "<U20"
+      },
+      "y": {
+        "shape": [
+          7203
+        ],
+        "dtype": "uint8"
+      },
+      "train": {
+        "shape": [
+          7203
+        ],
+        "dtype": "bool"
+      },
+      "test": {
+        "shape": [
+          7203
+        ],
+        "dtype": "bool"
+      },
+      "dev": {
+        "shape": [
+          7203
+        ],
+        "dtype": "bool"
+      },
+      "validation": {
+        "shape": [
+          7203
+        ],
+        "dtype": "bool"
+      },
+      "market": {
+        "shape": [
+          7203
+        ],
+        "dtype": "<U2"
+      },
+      "X_selection": {
+        "shape": [
+          4768,
+          61
+        ],
+        "dtype": "float64"
+      },
+      "y_selection": {
+        "shape": [
+          4768
+        ],
+        "dtype": "uint8"
+      },
+      "selection_train": {
+        "shape": [
+          4768
+        ],
+        "dtype": "bool"
+      },
+      "selection_validation": {
+        "shape": [
+          4768
+        ],
+        "dtype": "bool"
+      }
+    }
+  },
+  "training/expanded.npz": {
+    "sha256": "9835cfbc26ecbac7d26c4d9796ea7aff8cc8367423adf04bef6e7bb3e7402fdb",
+    "bytes": 9076098,
+    "rows": 208731,
+    "train": 191598,
+    "test": 5046,
+    "validation": 4127,
+    "dev": 176713,
+    "arrays": {
+      "X": {
+        "shape": [
+          208731,
+          21
+        ],
+        "dtype": "float32"
+      },
+      "y": {
+        "shape": [
+          208731
+        ],
+        "dtype": "bool"
+      },
+      "columns": {
+        "shape": [
+          21
+        ],
+        "dtype": "<U19"
+      },
+      "train": {
+        "shape": [
+          208731
+        ],
+        "dtype": "bool"
+      },
+      "test": {
+        "shape": [
+          208731
+        ],
+        "dtype": "bool"
+      },
+      "dev": {
+        "shape": [
+          208731
+        ],
+        "dtype": "bool"
+      },
+      "validation": {
+        "shape": [
+          208731
+        ],
+        "dtype": "bool"
+      },
+      "first": {
+        "shape": [
+          208731
+        ],
+        "dtype": "bool"
+      },
+      "recent": {
+        "shape": [
+          208731
+        ],
+        "dtype": "bool"
+      },
+      "market": {
+        "shape": [
+          208731
+        ],
+        "dtype": "<U2"
+      },
+      "X_validation": {
+        "shape": [
+          4127,
+          21
+        ],
+        "dtype": "float32"
+      }
+    }
+  },
+  "training/global.npz": {
+    "sha256": "6b2a21b194e892362d20b40620a4b52df57673515237bb83ab38c025fd942756",
+    "bytes": 1671267,
+    "rows": 56242,
+    "train": 45011,
+    "test": 10890,
+    "validation": 1277,
+    "dev": 38895,
+    "arrays": {
+      "X": {
+        "shape": [
+          56242,
+          14
+        ],
+        "dtype": "float32"
+      },
+      "y": {
+        "shape": [
+          56242
+        ],
+        "dtype": "bool"
+      },
+      "columns": {
+        "shape": [
+          14
+        ],
+        "dtype": "<U17"
+      },
+      "market": {
+        "shape": [
+          56242
+        ],
+        "dtype": "<U2"
+      },
+      "dev": {
+        "shape": [
+          56242
+        ],
+        "dtype": "bool"
+      },
+      "validation": {
+        "shape": [
+          56242
+        ],
+        "dtype": "bool"
+      },
+      "X_validation": {
+        "shape": [
+          1277,
+          14
+        ],
+        "dtype": "float32"
+      },
+      "train": {
+        "shape": [
+          56242
+        ],
+        "dtype": "bool"
+      },
+      "test": {
+        "shape": [
+          56242
+        ],
+        "dtype": "bool"
+      }
+    }
+  },
+  "training/growth.npz": {
+    "sha256": "6a1abe35d1c2eb41b7b40fba1bd8393f1e2a772cc2aa49ef51bd19034f3ae7f1",
+    "bytes": 3240383,
+    "rows": 208731,
+    "calibrate": 2180,
+    "tune": 1873,
+    "arrays": {
+      "columns": {
+        "shape": [
+          9
+        ],
+        "dtype": "<U20"
+      },
+      "calibrate": {
+        "shape": [
+          208731
+        ],
+        "dtype": "bool"
+      },
+      "tune": {
+        "shape": [
+          208731
+        ],
+        "dtype": "bool"
+      },
+      "extra": {
+        "shape": [
+          208731,
+          9
+        ],
+        "dtype": "float32"
+      },
+      "extra_validation": {
+        "shape": [
+          4053,
+          9
+        ],
+        "dtype": "float32"
+      }
+    }
+  },
+  "training/launches.npz": {
+    "sha256": "cb289025df492c889b383e1ba17b9e91ae0e38e0adb3b41692a4f741c263f2fb",
+    "bytes": 10863,
+    "rows": 4321,
+    "train": 3108,
+    "test": 1024,
+    "arrays": {
+      "X": {
+        "shape": [
+          4321,
+          8
+        ],
+        "dtype": "int32"
+      },
+      "y": {
+        "shape": [
+          4321
+        ],
+        "dtype": "int32"
+      },
+      "columns": {
+        "shape": [
+          8
+        ],
+        "dtype": "<U13"
+      },
+      "train": {
+        "shape": [
+          4321
+        ],
+        "dtype": "bool"
+      },
+      "test": {
+        "shape": [
+          4321
+        ],
+        "dtype": "bool"
+      }
+    }
+  },
+  "training/legacy.npz": {
+    "sha256": "6a4d3fdf6a3cc345604b11030370ab1675b95d79de303c54732035a781a926dd",
+    "bytes": 98570,
+    "rows": 114405,
+    "train": 92244,
+    "test": 2028,
+    "validation": 1277,
+    "dev": 79979,
+    "arrays": {
+      "rows": {
+        "shape": [],
+        "dtype": "int64"
+      },
+      "train": {
+        "shape": [
+          114405
+        ],
+        "dtype": "bool"
+      },
+      "test": {
+        "shape": [
+          114405
+        ],
+        "dtype": "bool"
+      },
+      "dev": {
+        "shape": [
+          114405
+        ],
+        "dtype": "bool"
+      },
+      "validation": {
+        "shape": [
+          114405
+        ],
+        "dtype": "bool"
+      },
+      "X_validation": {
+        "shape": [
+          1277,
+          21
+        ],
+        "dtype": "float32"
+      },
+      "history_test": {
+        "shape": [
+          2028,
+          7
+        ],
+        "dtype": "float32"
+      }
+    }
+  },
+  "training/sentiment.npz": {
+    "sha256": "e776b22310dc39796c7b70e28a7616207f45fe35b30bef66dbcbdb409bf9ea4d",
+    "bytes": 5660661,
+    "rows": 43528,
+    "train": 37661,
+    "test": 2987,
+    "validation": 2880,
+    "arrays": {
+      "indices": {
+        "shape": [
+          5355212
+        ],
+        "dtype": "uint16"
+      },
+      "indptr": {
+        "shape": [
+          43529
+        ],
+        "dtype": "int32"
+      },
+      "columns": {
+        "shape": [
+          24000
+        ],
+        "dtype": "uint32"
+      },
+      "y": {
+        "shape": [
+          43528
+        ],
+        "dtype": "uint8"
+      },
+      "group": {
+        "shape": [
+          43528
+        ],
+        "dtype": "uint8"
+      },
+      "train": {
+        "shape": [
+          43528
+        ],
+        "dtype": "bool"
+      },
+      "test": {
+        "shape": [
+          43528
+        ],
+        "dtype": "bool"
+      },
+      "validation": {
+        "shape": [
+          43528
+        ],
+        "dtype": "bool"
+      }
+    }
+  },
+  "training/sentiment_source.npz": {
+    "sha256": "1f0aa6ca067aa48615b14a1a2cabb22a9b91644e38ba366720f6f6dbf7b03ed2",
+    "bytes": 5709234,
+    "rows": 44000,
+    "kept": 43528,
+    "arrays": {
+      "indices": {
+        "shape": [
+          5400593
+        ],
+        "dtype": "uint16"
+      },
+      "indptr": {
+        "shape": [
+          44001
+        ],
+        "dtype": "int32"
+      },
+      "columns": {
+        "shape": [
+          24000
+        ],
+        "dtype": "uint32"
+      },
+      "y": {
+        "shape": [
+          44000
+        ],
+        "dtype": "uint8"
+      },
+      "group": {
+        "shape": [
+          44000
+        ],
+        "dtype": "uint8"
+      },
+      "kept": {
+        "shape": [
+          44000
+        ],
+        "dtype": "bool"
+      }
+    }
+  }
+}

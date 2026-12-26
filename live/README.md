@@ -6,9 +6,11 @@
 
 The web app monitors public feeds and runs forecasts and on-device models. The Graph model tab explores results from the reproducible Python experiment in the parent directory. CSV training and the simulated campus example run in the local Streamlit app.
 
+[**Download the model inputs**](../training/) · [File manifest and SHA-256 checksums](../training/manifest.json) · [Verify and refit offline](../training/verify.py)
+
 ## Creator feed
 
-Open [For you](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#creator) to pick multiple interests. The dashboard covers **39 YouTube channels, 15 categories and 45 subtopics**. Try Food and Travel, narrow Food to Recipes, then choose a minimum breakout score. [Watchlist](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#alerts) shows only matching live uploads from the last 72 hours. Clear interests under Edit interests to return to general rules. The other social feeds remain available in the research views.
+Open [Discover](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#creator) to search recent videos, compare category totals and open a forecast. Select **Personalize feed** to choose multiple interests. The dashboard covers **39 YouTube channels, 15 categories and 45 subtopics**. Try Food and Travel, narrow Food to Recipes, then choose a minimum breakout score. [Watchlist](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#alerts) shows only matching live uploads from the last 72 hours. Clear interests under Edit interests to return to general rules. The other social feeds remain available in the research views.
 
 ### How personalization works
 

@@ -112,6 +112,8 @@ export default {
     }
     if (!Object.hasOwn(assets, path)) return failure(404, 'Not found');
     const [type, body] = assets[path];
+    if(type==='font/woff2')return new Response(request.method==='HEAD'?null:Uint8Array.from(atob(body),c=>c.charCodeAt(0)),
+      {headers:{...safety,'Content-Type':type,'Cache-Control':'public,max-age=86400'}});
     return new Response(request.method === 'HEAD' ? null : body, {
       headers: { ...(path.endsWith('-worker.mjs')?workerPolicy:safety), 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-cache' },
     });

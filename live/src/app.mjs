@@ -9,6 +9,8 @@ import {mountMedia} from '/media.mjs';
 import { channels, feeds, tagStats, parseFeed, csv } from '/core.mjs';
 const $ = (s) => document.querySelector(s);
 const icons = {
+ discover:'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0ZM16 8l-2.5 5.5L8 16l2.5-5.5Z',
+ book:'M4 3h13a2 2 0 0 1 2 2v16H6a2 2 0 0 1-2-2Zm0 16a2 2 0 0 1 2-2h13M8 8h7m-7 4h4',
  archive:'M3 4h18v4H3zM5 8v12h14V8M10 12h4',
  notice:'M5 16h14l-2-3V9a5 5 0 0 0-10 0v4zM10 20h4',
  report:'M5 3h14v18H5zM8 7h8M8 11h8M8 15h5',
@@ -140,7 +142,7 @@ const filter = (text) =>
   esc(query) +
   '">';
 const pages = {
-  creator:['For you','star','For you','Personalize your YouTube trends and alerts.'],
+  creator:['Discover','discover','Discover','Personalize your YouTube trends and alerts.'],
   overview: [
     'Overview',
     'overview',
@@ -186,7 +188,7 @@ const pages = {
   ],
   sources: [
     'Sources & methods',
-    'layers',
+    'book',
     'Sources & methods',
     'Inspect data availability, prediction targets and model limitations.',
   ],
@@ -233,14 +235,12 @@ function route() {
   query = '';
   $('#side').classList.remove('open');
   $('#menu').setAttribute('aria-expanded', 'false');
+  document.body.dataset.page = current;
   $('#nav').innerHTML = Object.entries(pages)
     .map(
       ([k, [label, ic]]) =>
-        (k === 'creator'
-          ? '<div class="grouplabel">Monitor</div>'
-          : k === 'sentiment'
-            ? '<div class="grouplabel">Analysis</div>'
-            : '') +
+        ({creator:'<div class="grouplabel">Workspace</div>',sentiment:'<div class="grouplabel">Creator tools</div>',
+          history:'<div class="grouplabel">Research</div>'}[k] || '') +
         '<a href="#' +
         k +
         '" ' +
@@ -288,10 +288,10 @@ function freshness() {
   const partial = ok.length !== names.length;
   $('#status').className = 'status ' + (partial ? 'orange' : 'green');
   $('#status').innerHTML =
-    '<i class="dot"></i>' + (ok.length ? (partial ? 'Partial' : 'Live') : 'Saved data');
+    '<i class="dot"></i>' + (busy&&!ok.length?'Syncing':ok.length ? (partial ? 'Partial' : 'Live') : 'Saved data');
   $('#health').innerHTML =
     '<i class="dot" style="color:' +
-    (partial ? '#ffc476' : '#60e2c6') +
+    (partial ? '#d7921e' : '#1baa7c') +
     '"></i>' +
     ok.length +
     ' of ' +
@@ -311,7 +311,7 @@ function freshness() {
   const unavailable = names.filter((k) => !ok.includes(k));
   warn.innerHTML = partial
     ? busy
-      ? 'Checking public feeds. Showing saved records during refresh.'
+      ? (current==='creator'?'':'Checking public feeds. Showing saved records during refresh.')
       : unavailable.length +
         ' ' +
         (unavailable.length === 1 ? 'feed is' : 'feeds are') +
@@ -1119,7 +1119,7 @@ function sourcesPage() {
   }));
   return (
     card('Creator recommendations','Personalized YouTube feed',
-      '<p class="sub">We match phrases in titles and short descriptions with the channel focus. Ambiguous videos can be misclassified. Topic scores sum the available video probabilities. The optional AI pass uses multilingual sentence similarity and TinyCLIP thumbnails for ranking only. Alerts use the same category filters with or without AI.</p>'+link('creator','Manage interests'))+
+      '<p class="sub">We match phrases in titles and short descriptions with the channel focus. Ambiguous videos can be misclassified. Topic scores sum the available video probabilities. The optional AI pass uses multilingual sentence similarity and TinyCLIP thumbnails for ranking only. Alerts use the same category filters with or without AI.</p><div class="studio-line"><button class="link" data-studio="edit">Manage interests</button><a class="link" target="_blank" rel="noopener noreferrer" href="https://github.com/Raghavendra2006-Yadav/Final-Year-project-/tree/main/training">Training data ↗</a></div>')+
     card(
       'Data availability',
       'Refresh runs every five minutes while this tab is visible. Timestamps show retrieval time. Upstream figures may lag.',
@@ -1234,6 +1234,7 @@ function explainTag(name) {
 }
 function render() {
   activeCleanup?.();activeCleanup=null;
+  document.body.classList.toggle('settings', current==='creator' && studio.editing());
   rollup();
   chartConfig = null;
   rows = [];
@@ -1274,6 +1275,8 @@ function highlightAlerts(manual){
  if(manual&&!studio.background())delivery.deliver(list);
  const newlyMatched=list.filter(x=>!lastMatches.has(x.url));
  lastMatches=new Set(list.map(x=>x.url));
+ $('.bell').classList.toggle('unread',!!list.length);
+ $('.bell').title=list.length?list.length+' unread alerts':'Watchlist and alerts';
  const alertNav=$('#nav a[href="#alerts"]');
  if(alertNav){alertNav.querySelector('small')?.remove();if(list.length)alertNav.insertAdjacentHTML('beforeend','<small class="count">'+list.length+'</small>')}
  if(newlyMatched.length&&current!=='alerts'&&manual)toast(newlyMatched.length+' new alert match'+(newlyMatched.length===1?'':'es')+' · Open Watchlist');
@@ -1483,11 +1486,11 @@ function shareMatch(item){
 function alertsView(){
  const list=alertList(); rows=list;
  if(studio.personal())return card('Following your interests',studio.label(),
- '<p class="sub">Your general keyword rules are paused while you use creator alerts. '+link('creator','Edit interests')+'</p>')+studio.deliveryPanel()+
+ '<p class="sub">Your general keyword rules are paused while you use creator alerts. '+'<button class="link" data-studio="edit">Edit interests</button>'+'</p>')+studio.deliveryPanel()+
  card('Your matches',list.length+' live uploads · last 72 hours',
  list.map(x=>'<div class="listrow"><div>'+external(x.url,x.title)+'<div class="tiny">'+esc(x.metric)+'</div>'+shareMatch(x)+'</div>'+(readAlerts.includes(x.url)?'':chip('New','green'))+'</div>').join('')||empty('No current matches. Review your score threshold or wait for new uploads.'),
  '<button class="link" data-watch="read">Mark all read</button>');
- return '<div class="insight"><b>Get alerts by category</b>'+link('creator','Choose interests')+'</div>'+card('Personal watchlist','Rules and read status stay in this browser. Matches update while the page is open.',
+ return '<div class="insight"><b>Get alerts by category</b>'+'<button class="link" data-studio="edit">Choose interests</button>'+'</div>'+card('Personal watchlist','Rules and read status stay in this browser. Matches update while the page is open.',
  '<div class="options"><input id="watchword" maxlength="60" placeholder="Topic or channel" aria-label="Topic or channel">'+
  selection('watchsource',['All','YouTube','Mastodon','Hacker News','Bluesky'].map(s=>[s,s]),'All','Source')+
  selection('watchscore',[['0','Any score'],['50','YouTube ≥ 50%'],['70','YouTube ≥ 70%'],['90','YouTube ≥ 90%']],'0','Minimum breakout score')+
@@ -1540,7 +1543,14 @@ function download() {
 document.addEventListener(
   'error',
   (e) => {
-    if (e.target instanceof HTMLImageElement) e.target.classList.add('fail');
+    if (!(e.target instanceof HTMLImageElement)) return;
+    const img=e.target;
+    if(img.dataset.cover && img.src.endsWith('/maxresdefault.jpg')){
+      img.src=img.src.replace('maxresdefault','hqdefault');
+    }else if(img.dataset.cover && !img.dataset.retry){
+      img.dataset.retry='1';
+      img.src='/thumb/'+img.dataset.cover;
+    }else img.classList.add('fail');
   },
   true,
 );
@@ -1616,6 +1626,13 @@ document.addEventListener('change', (e) => {
     state[prop] = e.target.value;
     render();
   }
+});
+$('.bell').innerHTML = icon('notice');
+document.addEventListener('keydown',event=>{
+ if(current!=='creator'||studio.editing()||$('#dialog').open||event.ctrlKey||event.altKey||event.metaKey)return;
+ if(event.key==='/'&&!event.target.closest('input,textarea,select,[contenteditable]')){
+    event.preventDefault();$('#find-video').focus();
+ }
 });
 $('#menu').innerHTML = icon('menu');
 $('#menu').onclick = () =>

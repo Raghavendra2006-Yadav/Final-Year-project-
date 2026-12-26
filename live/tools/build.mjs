@@ -9,6 +9,9 @@ export function build(out) {
   const include = (route, type, file) => (assets[route] = [type, read(file)]);
   include('/', 'text/html', 'src/index.html');
   include('/viva', 'text/html', 'src/viva.html');
+  assets['/inter.woff2']=['font/woff2',readFileSync(resolve(root,'src/inter.woff2')).toString('base64')];
+  include('/inter-LICENSE.txt','text/plain','src/inter-LICENSE.txt');
+  include('/studio.css','text/css','src/studio.css');
   include('/theme.css', 'text/css', 'src/theme.css');
   for (const file of readdirSync(resolve(root,'src')).filter(f=>f.endsWith('.mjs')&&f!=='worker.mjs'))
     include('/'+file,'text/javascript','src/'+file);

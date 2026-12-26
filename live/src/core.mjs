@@ -74,13 +74,14 @@ export function parseFeed(key, body, at) {
     const rows = [];
     for (const s of body.split('<entry>').slice(1, 16)) {
       const id = s.match(/<yt:videoId>([\w-]{11})<\/yt:videoId>/)?.[1];
+      const short=/<link\b[^>]*\bhref="https:\/\/www\.youtube\.com\/shorts\//.test(s);
       const title = unescapeXML(s.match(/<title>([\s\S]*?)<\/title>/)?.[1] || '');
       const summary = unescapeXML(s.match(/<media:description>([\s\S]*?)<\/media:description>/)?.[1] || '').split(/https?:\/\//)[0].trim().slice(0,160);
       const published = Date.parse(s.match(/<published>([^<]+)<\/published>/)?.[1]);
       const views = s.match(/<media:statistics\b[^>]*\bviews="(\d+)"/)?.[1];
       const ratings=s.match(/<media:starRating\b[^>]*\bcount="(\d+)"/)?.[1];
       if (id && title && views != null && Number.isFinite(published) && published <= at)
-        rows.push({ id, title, ...(summary?{summary}:{}), channel: key, published, views: count(views), ...(ratings==null?{}:{ratings:count(ratings)}) });
+        rows.push({ id, title, ...(short?{short}:{}), ...(summary?{summary}:{}), channel: key, published, views: count(views), ...(ratings==null?{}:{ratings:count(ratings)}) });
     }
     return rows;
   }
