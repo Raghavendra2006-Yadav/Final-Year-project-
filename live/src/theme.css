@@ -1050,3 +1050,18 @@ nav .grouplabel:not(:first-child){margin-top:14px}
 #page .panel{min-width:0}
 #page input{min-width:0;max-width:100%}
 @media(max-width:565px){.metric .num{font-size:1.42rem}.insight{gap:9px;justify-content:space-between}.insight .link{font-size:.83rem}.edge{grid-template-columns:1fr}.edge .clip{max-width:100%}.historytitle{min-width:145px}}
+
+.benchbars { display:grid; gap:1rem; margin:1rem 0 1.7rem; }
+.benchrow { display:grid; grid-template-columns:minmax(8rem,10rem) 1fr 4.6rem; align-items:center; gap:1rem; font-size:0.95rem; }
+.benchrow b { text-align:right; font-variant-numeric:tabular-nums; }
+.benchrow div,.benchrow i { display:block; background:#eef1f7; height:.8rem; border-radius:.4rem; }
+.casegrid { display:grid; gap:1rem; grid-template-columns:repeat(3,1fr); }
+.casegrid>div { padding:1rem; background:#f3f6fc; border-radius:.8rem; }
+.casegrid strong { display:block; margin:.45rem 0; font-size:1.45rem; letter-spacing:-.04rem; }
+.casegrid p {font-size:.91rem; color:#4d5f79}
+.casegrid button {margin-top:.75rem}
+.insight select,.panelhead select {max-width:100%}
+@media(max-width:690px){
+ .casegrid { grid-template-columns:1fr; }
+ .benchrow { grid-template-columns:6.2rem 1fr 3.8rem; gap:.5rem; font-size:.875rem; }
+}

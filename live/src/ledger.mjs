@@ -5,7 +5,7 @@ const HOUR=3600000;
 export const forecastState=(r,now=Date.now())=>r.actual==null?
  (now>r.due+75*60000?'Unknown':'Pending'):
  ((r.actual>=r.goal)===(r.score>=.5)?'Correct':'Miss');
-export async function archive(db, model, packets, now=Date.now(), candidate=null){
+export async function archive(db, model, packets, now=Date.now(), candidate=null,shadowModel=null){
  if(!db)return {available:false};
  const live=packets.filter(p=>p.source==='live'&&p.at<=now+1000&&now-p.at<600000);
  const select=async (sql,...args)=>(await db.prepare(sql).bind(...args).all()).results;
@@ -25,9 +25,10 @@ export async function archive(db, model, packets, now=Date.now(), candidate=null
        if(!score)continue;
        const entry=(name,pred)=>[r.id,name,p.key,r.title,p.at,p.at+24*HOUR,r.views,pred.goal,pred.baseScore,pred.score,pred.offset];
        newRows.push(entry(version,score));
-       if(candidate&&candidate.version!==version){
-         const next=predictVideo(candidate,row,p.at);
-         if(next)newRows.push(entry(candidate.version,next));
+       for(const candidateModel of [candidate,shadowModel]){
+         if(!candidateModel||candidateModel.version===version)continue;
+         const next=predictVideo(candidateModel,row,p.at);
+         if(next)newRows.push(entry(candidateModel.version,next));
        }
      }
    }
@@ -50,16 +51,51 @@ export async function archive(db, model, packets, now=Date.now(), candidate=null
  const [stats]=await select('SELECT COUNT(*) total, COUNT(actual) checked, SUM(CASE WHEN (actual>=goal)=(score>=0.5) THEN 1 ELSE 0 END) correct, SUM(CASE WHEN actual IS NULL AND due<? THEN 1 ELSE 0 END) unknown FROM tl_forecast WHERE version=?',now-75*60000,version);
  const [summary]=await select('SELECT COUNT(*) snapshots, COUNT(DISTINCT slot) periods, MAX(captured) last FROM tl_snapshot');
  const past=await select('SELECT feed,captured,payload FROM tl_snapshot WHERE slot=?',slot-1);
- // Old videos already archived under v3 do not count as contemporaneous pairs.
- let trial=null;
- if(candidate&&candidate.version!==version){
-  const [paired]=await select(
-   `SELECT COUNT(*) paired, COUNT(CASE WHEN a.actual=b.actual THEN 1 END) checked,
-   COUNT(CASE WHEN a.actual=b.actual AND (a.actual>=a.goal)=(a.score>=0.5) THEN 1 END) primaryHits,
-   COUNT(CASE WHEN a.actual=b.actual AND (b.actual>=b.goal)=(b.score>=0.5) THEN 1 END) candidateHits
-   FROM tl_forecast a JOIN tl_forecast b ON a.id=b.id AND a.captured=b.captured AND a.views=b.views AND a.goal=b.goal
-   WHERE a.version=? AND b.version=?`, version,candidate.version);
-  trial={version:candidate.version,...paired};
+ const trial=await matched(select,version,candidate,now);
+ const shadow=await matched(select,version,shadowModel,now);
+ const previous=await select('SELECT feed,captured,payload FROM tl_snapshot WHERE slot=?',slot-6);
+ const momentum=[];
+ for(const prior of previous){
+   if(!channels[prior.feed])continue;
+   for(const [id,old] of JSON.parse(prior.payload)){
+     const [views,at]=counts[id]||[];
+     const hours=(at-prior.captured)/HOUR;
+     if(hours>=5&&hours<=7&&views>=old&&old>0)
+       momentum.push({id,delta:views-old,hours,perHour:(views-old)/hours});
+   }
  }
- return {available:true,version,calibration,trial,summary:{...stats,...summary},records,past:past.map(r=>({...r,payload:JSON.parse(r.payload)}))};
+ return {available:true,version,calibration,trial,shadow,momentum,summary:{...stats,...summary},records,past:past.map(r=>({...r,payload:JSON.parse(r.payload)}))};
+}
+
+// Only contemporaneous pairs can settle. Missing and inconsistent outcomes stay separate.
+async function matched(select,primary,candidate,now){
+ if(!candidate||candidate.version===primary)return null;
+ const threshold=candidate.threshold??.5;
+ const rows=await select(
+   `SELECT a.channel,a.due,a.actual,a.observed,a.goal,a.score AS original,b.score AS challenger,
+           b.actual AS otherActual,b.observed AS otherObserved
+    FROM tl_forecast a JOIN tl_forecast b ON a.id=b.id AND a.captured=b.captured AND a.views=b.views
+     AND a.goal=b.goal AND a.channel=b.channel AND a.due=b.due
+    WHERE a.version=? AND b.version=? AND a.due=a.captured+86400000`,primary,candidate.version);
+ const empty=()=>({paired:0,checked:0,pending:0,unknown:0,primaryHits:0,candidateHits:0,positive:0,tp:0,fp:0,fn:0,tn:0});
+ const totals=empty(),byChannel=Object.create(null);
+ for(const r of rows){
+   const group=(byChannel[r.channel]??=empty());
+   for(const m of [totals,group]){
+     m.paired++;
+     if(r.actual==null&&r.otherActual==null){
+       if(now<=r.due+4500000)m.pending++;else m.unknown++;
+       continue;
+     }
+     if(r.actual!==r.otherActual||r.observed!==r.otherObserved||r.observed<r.due||
+       r.observed>Math.min(now,r.due+4500000)){m.unknown++;continue}
+     m.checked++;
+     const yes=r.actual>=r.goal, predicted=r.challenger>=threshold;
+     m.primaryHits+=Number(yes===(r.original>=.5));
+     m.candidateHits+=Number(yes===predicted);
+     m.positive+=Number(yes);
+     m[yes?(predicted?'tp':'fn'):(predicted?'fp':'tn')]++;
+   }
+ }
+ return {version:candidate.version,threshold,...totals,byChannel};
 }

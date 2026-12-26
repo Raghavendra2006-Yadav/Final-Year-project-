@@ -1,0 +1,32 @@
+{
+  "events": 4321,
+  "indexed": 7775,
+  "early": 1807,
+  "later": 4170,
+  "train": 3108,
+  "test": 1024,
+  "purged": 189,
+  "testReplies": 1166,
+  "nonzero": 129,
+  "sha256": "5f5ddaafca5da888909173198ef82f803a736937ea29be7e11df129ef2e4464c",
+  "models": {
+    "Median": {
+      "mae": 1.138671875,
+      "rmse": 8.99489872789016,
+      "spearman": null,
+      "top50Share": null
+    },
+    "Early count": {
+      "mae": 1.0830078125,
+      "rmse": 6.858146957269143,
+      "spearman": 0.3559175490359091,
+      "top50Share": 0.6449399656946827
+    },
+    "Random Forest": {
+      "mae": 1.0692430768191352,
+      "rmse": 7.60542395087517,
+      "spearman": 0.2515768944237089,
+      "top50Share": 0.7409948542024014
+    }
+  }
+}

@@ -77,10 +77,13 @@ The numbering follows the Phase II bibliography. The provided research folder co
 | --- | --- |
 | [1. Yin et al.](https://doi.org/10.23940/ijpe.20.12.p12.19571964) and [6. Chen et al.](https://doi.org/10.1109/TKDE.2020.3048428) | Use shared content to connect topics, and group several hashtags under one event when available. |
 | [2. Cao et al.](https://doi.org/10.1145/3336191.3371834), [14. Ji et al.](https://doi.org/10.1145/3580305.3599281) and [15. Xu & Qian](https://doi.org/10.3390/math11143059) | Capture audience overlap. A shared audience gives no proof of causal influence. No reply tree is inferred without parent identifiers. |
-| [3. Rossi et al.](https://arxiv.org/abs/2006.10637), [4. Xu et al.](https://arxiv.org/abs/2002.07962), 9. Longa et al. | Keep observation order and cutoff rules explicit. Continuous event memory and temporal attention are possible extensions. |
+| [3. Rossi et al.](https://arxiv.org/abs/2006.10637), [4. Xu et al.](https://arxiv.org/abs/2002.07962), [9. Longa et al.](https://arxiv.org/abs/2302.01018) | Keep observation order and cutoff rules explicit. Continuous event memory and temporal attention are possible extensions. |
 | [5. Min et al.](https://doi.org/10.1016/j.knosys.2021.106746), [7. Pareja et al.](https://doi.org/10.1609/aaai.v34i04.5984), [8. Sankar et al.](https://doi.org/10.1145/3336191.3371845) | Separate within-window neighbourhood learning from across-window sequence modelling. The implementation uses a GRU over embeddings. |
 | [10. Jin et al.](https://doi.org/10.1007/s40747-024-01402-6) | Primary precedent for multiple relation types, snapshots and a Reddit popularity experiment. This prototype uses its own horizon, node cohort, architecture and labels. |
 | [11. Xu et al., SMTPD](https://github.com/zhuwei321/SMTPD) | The YouTube benchmark is a possible independent popularity study. JODIE provides the actor–community interactions used for this graph. No SMTPD experiment is claimed. |
 | [12. Steuber et al.](https://doi.org/10.1145/3625007.3627517) and [13. Lazebnik & Iny](https://doi.org/10.1007/s10489-024-05821-3) | Evaluate growth and popularity separately against alternative methods. The growth thresholds are operational labels and do not identify verified real-world incidents. |
 
 The sample is historical and biased toward active accounts. Reddit community membership induces an especially simple content projection. The named-event example is synthetic. A second authorized dataset with real event labels and independently measured engagement would test the central assumption more directly. A future study could use several rolling origins, uncertainty intervals and an inductive model for entirely new topics. The current dense projections trade memory for simplicity and are suited to small cohorts.
+
+
+See [December results](DECEMBER.md) for the five-seed YouTube comparison and an independent event study on real Show HN launches.

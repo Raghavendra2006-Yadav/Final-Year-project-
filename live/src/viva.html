@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TrendLens · Project presentation</title>
+<style>
+*{box-sizing:border-box}html{scroll-snap-type:y proximity;background:#101c35;color:#f6f9ff;font:clamp(16px,1.5vw,28px)/1.45 system-ui,sans-serif}
+body,h1,h2,p{margin:0}main{counter-reset:slide}
+section{min-height:100svh;scroll-snap-align:start;padding:8vh 9vw;display:flex;flex-direction:column;justify-content:center;gap:1.4rem;position:relative;counter-increment:slide}
+section::after{content:counter(slide) " / 7";position:absolute;right:5vw;bottom:4vh;font-size:.85rem}
+section:nth-child(even){background:#eff3ff;color:#142342}
+header{display:flex;justify-content:space-between;gap:1rem;font-size:.9rem;flex-wrap:wrap;align-items:center}
+a{color:inherit;text-underline-offset:.2em}
+h1{font-size:clamp(3rem,9vw,8rem);line-height:1;letter-spacing:-.065em}
+h2{font-size:clamp(2rem,4.3vw,4rem);line-height:1.07;letter-spacing:-.045em;max-width:23ch}
+p{max-width:68ch}strong{color:#78ead4}section:nth-child(even) strong{color:#2946ba}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:1.6rem}
+.grid div{border-top:1px solid #8796af;padding-top:.85rem}.grid b{display:block;font-size:1.3rem;margin-bottom:.25rem}
+.rows{display:grid;gap:.7rem;max-width:54rem}.rows div{display:grid;grid-template-columns:8rem 1fr 4rem;gap:1rem;align-items:center}
+i{height:.85rem;background:#8d9ed0;border-radius:.15rem}.rows div:last-child i{background:#3051d5}
+footer{font-size:.84rem;max-width:64ch}nav{display:flex;flex-wrap:wrap;gap:1rem}
+@media(max-width:650px){section{padding:8vh 6vw}.rows div{grid-template-columns:6rem 1fr 4rem;gap:.4rem}footer{max-width:85%}}
+@media print{@page{size:landscape;margin:0}html{font-size:15pt}section{height:100vh;break-after:page;print-color-adjust:exact}section:last-child{break-after:auto}}
+</style>
+</head>
+<body><main>
+<section>
+<header><span>B.Tech CSE · Final year project</span><a href="/#experiments">Open model experiments</a></header>
+<h1>TrendLens</h1><h2>What will people talk about next?</h2>
+<p>Predicting emerging trends and event popularity in social networks using a graph neural network.</p>
+<footer>Raghavendra Yadav · Academy of Technology · 26 December 2026</footer>
+<nav><a href="#graph">Start presentation</a><a href="/">Live dashboard</a></nav>
+</section>
+<section id="graph"><header>TrendLens / Research question</header>
+<h2>A growing topic and a popular event can look very different.</h2>
+<p>A small topic can double while a well-known event attracts more views. Our graph learns two outputs from the same history.</p>
+<div class="grid"><div><b>Connect</b>Topic and category nodes share uploaders or videos. We count each relation separately.</div><div><b>Remember</b>Graph layers combine neighbours. A GRU reads five daily snapshots in time order.</div><div><b>Predict</b>One head estimates rising, stable or falling activity. A second estimates the next day's views gained.</div></div>
+<footer>On YouTube, categories stand in for event streams. A separate study uses real launch posts.</footer></section>
+<section><header>TrendLens / Temporal graph</header>
+<h2>When do graph connections help?</h2>
+<div class="grid"><div><b><strong>0.624</strong> temporal GNN</b>Mean macro F1 across five seeds, giving each direction equal weight.</div>
+<div><b>0.609 static GNN</b>Graph messages from the latest snapshot, without recurrent memory.</div>
+<div><b>0.570 GRU</b>History and engineered features without learned neighbour messages.</div></div>
+<p>Random Forest had the lowest mean error for view gains. The model choice depends on the target.</p>
+<footer>7,480 first daily video gains across 11 markets. The test covers 24 topics over only three days, 24–26 December. Five seeds measure training variability on the same dates.</footer></section>
+<section><header>TrendLens / Individual videos</header>
+<h2>Will views grow by at least 50% by the next chart day?</h2>
+<div class="rows">
+<div>Majority<i style="width:62.81%"></i><b>62.81%</b></div>
+<div>2018 model<i style="width:65.21%"></i><b>65.21%</b></div>
+<div>Feed inputs<i style="width:79.19%"></i><b>79.19%</b></div>
+<div>Chart inputs<i style="width:81.17%"></i><b>81.17%</b></div>
+<div>With context<i style="width:82.56%"></i><b>82.56%</b></div>
+</div>
+<p>The 61-input XGBoost model added earlier channel growth and comparisons within each market. It correctly classified 1,789 of 2,167 videos.</p>
+<footer>Exploratory comparison on the same six test dates, 20–25 December. Outcomes through 26 December. Each video counts once. Live results are measured separately.</footer></section>
+<section><header>TrendLens / Model reliability</header>
+<h2>What would it cost to exceed 90% accuracy?</h2>
+<div class="grid"><div><b>82.56% overall</b>Across all eligible videos, the context model missed 189 breakouts and raised 189 false alarms.</div><div><b><strong>94.25% on 57% of videos</strong></b>At scores up to 0.15 or at least 0.85, 1,164 of 1,235 decisions were correct.</div></div>
+<p>932 videos would receive no decision. We selected the limits on validation data and show coverage alongside accuracy.</p>
+<footer>Next-day charts exclude videos that disappear. A chart day is an approximate observation interval.</footer></section>
+<section><header>TrendLens / Independent event study</header>
+<h2>Can two hours of discussion identify a promising launch?</h2>
+<div class="grid"><div><b>4,321 launches</b>Show HN posts from 1–24 December. We use comment timing and reply structure from the first two hours.</div>
+<div><b>1,024 held out</b>For each launch we count comments in the following 22 hours. Only 129 test launches received any.</div>
+<div><b><strong>74.10% of replies</strong></b>The forest's top 50 received this share of later comments. Ranking by early counts captured 64.49%.</div></div>
+<p>The early-count baseline had lower RMSE. The forest helped shortlist launches but struggled with very large bursts.</p></section>
+<section><header>TrendLens / Live evaluation</header>
+<h2>How do we know it works tomorrow?</h2>
+<p>We save a forecast before its outcome. The December feed model runs beside the alert model. Both must see the same video, time, starting views, goal and follow-up.</p>
+<p>Missing observations stay unknown. A verified live comparison requires new matched outcomes after 24 hours.</p>
+<nav><a href="/#experiments">Replay a prediction</a><a href="/#history">Inspect saved forecasts</a><a href="https://github.com/Raghavendra2006-Yadav/Final-Year-project-/blob/main/docs/DECEMBER.md">Methods and sources</a></nav>
+<footer>Next study · Compare recent six-hour growth with lifetime speed on a new future cohort.</footer></section>
+</main></body></html>

@@ -63,7 +63,7 @@ class Graph:
 
 def benchmark(name="reddit"):
     """Load the compact aggregate view; no raw posts or author IDs required."""
-    if name not in ("reddit", "charts", "wikipedia"):
+    if name not in ("reddit", "charts", "wikipedia", "december"):
         raise ValueError("Unknown benchmark")
     root = Path(__file__).resolve().parents[1]
     reports = root / "results" if name == "reddit" else root / "live" / "models"

@@ -215,7 +215,11 @@ def replay(name):
     for key, expected in report["scores"]["test"]["Temporal GNN"].items():
         np.testing.assert_allclose(scores[key], expected, atol=1e-5, rtol=1e-5)
     n = len(report["backtest"][0])
-    np.testing.assert_allclose(pred[1][-n - 1 : -1].T, report["backtest"], atol=0.0051)
+    # Published counts are rounded to 0.01. A float32 log-count near 10
+    # can differ by two ULPs between CPU backends before expm1 (about 2 ppm).
+    np.testing.assert_allclose(
+        pred[1][-n - 1 : -1].T, report["backtest"], atol=0.0051, rtol=2e-6
+    )
     return scores
 
 
@@ -226,7 +230,7 @@ if __name__ == "__main__":
     parser.add_argument("--until", type=date.fromisoformat, default=date(2021, 8, 1))
     parser.add_argument("--days", type=int, default=7)
     parser.add_argument("--out", type=Path, default=Path("runs/extension"))
-    parser.add_argument("--replay", choices=["charts", "wikipedia"])
+    parser.add_argument("--replay", choices=["charts", "wikipedia", "december"])
     args = parser.parse_args()
     if args.replay:
         result = replay(args.replay)

@@ -4,13 +4,21 @@
 
 [**Open the public dashboard**](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site) · [Live app guide](live/README.md) · [Viva walkthrough](docs/DEMO.md)
 
-## What the project predicts
+## December 2026 results
 
-The **temporal GNN** predicts topic direction and engagement from the same graph history. You can now replay the trained weights for Reddit, Wikipedia and YouTube. On the daily YouTube graph, the TGNN had the best macro F1 (0.6674) and Random Forest had the lowest engagement error. The categories are proxies for events.
+[**Compare models and replay predictions**](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#experiments) · [**Present the project**](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/viva) · [Methods, limitations and interview guide](docs/DECEMBER.md)
 
-A **separate XGBoost model** estimates whether an individual video will gain 50% in views within a day. The new candidate uses 78,258 training videos and 191,598 daily examples from two chart archives. On the same 5,046 unseen videos from June and July 2021, it improved accuracy from 58.11% to **81.91%**. The majority baseline was 77.15%. Breakout recall fell from 75.46% to 35.91%. Both versions run in a live comparison while the earlier version continues to power alerts. The 90% target remains open.
+The 61-input XGBoost model classified **1,789 of 2,167 videos correctly (82.56%)** across 11 markets on 20–25 December. The old model scored 65.21% on those same videos. The exploratory context model reached **94.25% on 56.99% of videos** when allowed to skip uncertain cases. The 90% overall target remains open. The new feed model runs in parallel with existing alerts.
 
-[**Compare both models live**](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#experiments) · [**Synopsis vs implementation, results and viva answers**](docs/SYNOPSIS_AUDIT.md)
+The temporal GNN led direction prediction across five seeds on the December graph. Random Forest estimated view gains more accurately. A separate study of 4,321 Show HN launches measured how well two hours of replies predict discussion over the following 22 hours.
+
+## Earlier benchmarks
+
+The **temporal GNN** predicts topic direction and engagement from the same graph history. You can now replay the trained weights for Reddit, Wikipedia and YouTube. On the 2021 daily YouTube graph, the TGNN had the best macro F1 (0.6674) and Random Forest had the lowest engagement error. The categories are proxies for events.
+
+A **separate XGBoost model** estimates whether an individual video will gain 50% in views within a day. The 2021 candidate uses 78,258 training videos and 191,598 daily examples from two chart archives. On the same 5,046 unseen videos from June and July 2021, it improved accuracy from 58.11% to **81.91%**. The majority baseline was 77.15%. Breakout recall fell from 75.46% to 35.91%. Both versions run in a live comparison while the earlier version continues to power alerts. The 90% target remains open.
+
+[**Compare the models**](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#experiments) · [**Synopsis vs implementation, results and viva answers**](docs/SYNOPSIS_AUDIT.md)
 
 ## Public dashboard
 

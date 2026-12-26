@@ -1,5 +1,7 @@
 # TrendLens live dashboard
 
+**26 December 2026 update** · [Latest results, training and viva answers](../docs/DECEMBER.md) · [Presentation](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/viva) · [Experiments](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#experiments)
+
 [Open the public site](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site) · [Hinglish viva guide](../docs/DEMO.md) · [Temporal GNN methods](../docs/METHODS.md)
 
 The web app monitors public feeds and runs forecasts and on-device models. The Graph model tab explores results from the reproducible Python experiment in the parent directory. CSV training and the simulated campus example run in the local Streamlit app.

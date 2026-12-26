@@ -9,6 +9,16 @@ export function signals(row, at, model) {
  title.filter(c=>c.codePointAt(0)>127).length/Math.max(title.length,1),
  title.filter(c=>/\d/.test(c)).length,title.filter(c=>c===' ').length, (row.ratings??0)/row.views,
  channel[0],channel[1],channel[1]?Math.log1p(row.views/hours)-channel[2]:0];
+ if(model.version?.startsWith('feed-')){
+   const t=title.join('').toLowerCase();
+   return [...inputs.slice(0,11),
+     title.filter(c=>/[A-Z]/.test(c)).length/Math.max(title.length,1),
+     Number(t.includes('#short')),Number([0,6].includes(d.getUTCDay())),
+     Number(/live|stream|🔴/.test(t)),Number(/music|song|lyric|remix|audio|official video/.test(t)),
+     Number(/game|play|minecraft|roblox|fortnite|free fire|gta/.test(t)),
+     Number((row.channelName||'').trim().toLowerCase().endsWith(' - topic')),
+     (row.ratings??0)/hours,title.filter(c=>c==='|').length].map(Math.fround);
+ }
  if(model.features?.length===21){
    const n=channel[1];
    inputs.push(n?Math.log1p(hours)-channel[3]:0,
@@ -33,6 +43,7 @@ export function predictRaw(trees,x){
  return z;
 }
 export function predictVideo(model,row,at,offset=0){
+ if(/^(chart|context)-/.test(model.version))return null;
  const x=signals(row,at,model);
  if(!allowed(model,x))return null;
  const z=predictRaw(model.trees,x);

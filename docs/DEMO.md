@@ -1,5 +1,7 @@
 # TrendLens viva guide
 
+**26 December 2026 update** · [Latest results, training and viva answers](DECEMBER.md) · [Presentation](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/viva) · [Experiments](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#experiments)
+
 [Updated results and viva questions](SYNOPSIS_AUDIT.md) · [Try the new experiments](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#experiments)
 
 [Public demo](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site) · [Model evidence](../live/models/global.json) · [Deployment options](../ops/README.md)

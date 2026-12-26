@@ -1,0 +1,4 @@
+-r requirements-dev.txt
+xgboost-cpu==3.0.4
+pyarrow>=17
+requests>=2.32

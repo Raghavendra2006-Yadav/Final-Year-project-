@@ -1,5 +1,7 @@
 # TrendLens · synopsis se working project tak
 
+**26 December 2026 update** · [Latest results, training and viva answers](DECEMBER.md) · [Presentation](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/viva) · [Experiments](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#experiments)
+
 [Public demo](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site) · [Model experiments](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#experiments) · [All 15 capabilities](../live/README.md) · [Methods](METHODS.md)
 
 Review date 20 December 2026. Phase II synopsis ke pages 7 aur 9–12 ke against implementation ka review.
