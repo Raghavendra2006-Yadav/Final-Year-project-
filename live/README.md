@@ -6,6 +6,20 @@
 
 The web app monitors public feeds and runs forecasts and on-device models. The Graph model tab explores results from the reproducible Python experiment in the parent directory. CSV training and the simulated campus example run in the local Streamlit app.
 
+## Creator feed
+
+Open [For you](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#creator) to pick multiple interests. The dashboard covers **39 YouTube channels, 15 categories and 45 subtopics**. Try Food and Travel, narrow Food to Recipes, then choose a minimum breakout score. [Watchlist](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#alerts) shows only matching live uploads from the last 72 hours. Clear interests under Edit interests to return to general rules. The other social feeds remain available in the research views.
+
+### How personalization works
+
+- [Channel list](src/core.mjs) assigns a primary subject to each fixed feed. [Topic logic](src/interests.mjs) combines that prior with whole words and phrases in the title and a short description excerpt. It handles gaming terms before ambiguous food and travel cues. The fallback is the channel's subject. It can miss a subtopic or mislabel a mixed channel. Follow a whole category to include uploads that do not match a subtopic.
+- Category selection is inclusive. A subtopic narrows only its parent category. A hidden upload or muted channel is excluded from both the feed and the alerts. More like this boosts a channel locally. Profile and feedback live in this browser. The optional title matcher adds suggestions for review. Refinement uses multilingual MiniLM on up to 24 matches and TinyCLIP on up to 10 supported thumbnails. These large downloads happen on demand. Text stays on the device. The public thumbnail relay receives video IDs. The AI pass can rerank eligible videos but cannot add excluded categories or change a score.
+- Topics to watch groups recent live uploads by subtopic and shows the highest available score in each. The 24-hour expected count adds the available XGBoost scores. A breakout means at least 50% more views. The six-hour speed sums measured hourly gains on videos observed twice. Missing observations remain unavailable. This is an experimental estimate for the selected feeds, separate from the historical TGNN evaluation. There is no measured accuracy claim for individual niches.
+- Alerts use fresh captures only. Any score accepts recent uploads without a prediction. Positive thresholds require a supported score. General rules pause during personalization. Tab notifications need permission and an open page. Provide explicit consent on each browser for background alerts. Existing matches are skipped on enrollment. Pause stops the subscription. After resuming, enable background delivery again.
+- Background delivery uses a same-origin module service worker and the existing hourly pulse. D1 stores an opaque device identifier, restricted subscription endpoint, filters, recent seen IDs and the last digest for up to 90 days since configuration. A push carries no payload. The service worker uses a device secret to retrieve its digest. Opting out removes the row. The sender processes up to 20 due devices per pulse, so delivery can be delayed. Browser support, push service availability and device power settings affect delivery. The supported endpoint list covers FCM, Mozilla and Apple. In-app alerts remain available.
+- For a separate deployment apply the ordered migrations, configure the public contact URL in src/push.mjs and set TL_VAPID as a **server secret** containing a private ES256 P-256 JWK. Use a dedicated signing key and keep it stable across releases. No keys are bundled. When the variable is absent the background endpoint is unavailable and in-app matches still run. Keep D1 and the existing authenticated subscription API on the same origin. A public feed request cannot choose a push destination, message or arbitrary feed URL.
+- Tests in tests/creator.test.mjs use local SQLite and a simulated push service. They verify the key signature, per-device settings, filtering, deduplication and unsubscribe without contacting any subscriber.
+
 ## Run locally
 
 Use Node.js 22.13 or later (Node 24 recommended). No npm dependencies or API keys are needed. From the repository root run the following.
@@ -22,14 +36,14 @@ Open [localhost:5173](http://localhost:5173). Restart the server after source ed
 
 | View | Source | Interpretation |
 | --- | --- | --- |
-| YouTube | Public Atom feeds for [12 selected channels](src/core.mjs) | Up to 15 recent entries per channel with cumulative views, publication times and titles. Coverage depends on each channel. |
+| YouTube | Public Atom feeds for [39 selected channels](src/core.mjs) | Up to 15 recent entries per channel with cumulative views, publication times and titles. Coverage depends on each channel. |
 | Hashtags | [Mastodon](https://mastodon.social/api/v1/trends/tags?limit=24) | Up to seven daily observations for tags currently trending on this server. The latest UTC day is partial. An account can appear under several tags. |
 | Social feeds | [Bluesky trends](https://public.api.bsky.app/xrpc/app.bsky.unspecced.getTrends?limit=25) and [Hacker News via Algolia](https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=40) | Public topic counts, story points and comments. The Bluesky endpoint is experimental. |
 | Graph model | [JODIE Reddit](https://snap.stanford.edu/jodie/) | Historical six-hour windows for 48 communities. The live feeds do not enter the Reddit model. |
 
 Opening the dashboard, clicking Refresh or leaving it visible for five minutes requests new data. The server caches successful responses for five minutes per running instance. A transient network or server failure gets one retry. Rate limits and explicit retry instructions are respected. Each result includes a capture time. A source may itself report delayed counts.
 
-If a source fails, the app can show cached results or a small [public snapshot](models/fallback.json) collected on 18 December 2026 UTC. The header, row labels and Sources & methods distinguish these states. Scores always use a video's age at capture. The total shown on a partial refresh can include marked saved records. Filters and exports use the same displayed data. Closing the tab stops browser polling. The public deployment also has an hourly schedule for the fixed feeds. A schedule can be delayed or miss a run.
+If a source fails, the app can show cached results or a small [public snapshot](models/fallback.json) collected on 18 and 26 December 2026 UTC. The header, row labels and Sources & methods distinguish these states. Scores always use a video's age at capture. The total shown on a partial refresh can include marked saved records. Filters and exports use the same displayed data. Closing the tab stops browser polling. The public deployment also has an hourly schedule for the fixed feeds. A schedule can be delayed or miss a run.
 
 Feed responses are parsed into fixed fields. The server accepts only the named routes and model files. It does not accept an arbitrary URL. Public feed records are cached locally in the browser. Typed sentiment text stays in browser memory until reload unless the visitor exports it. Remote services can see requests for feeds, thumbnails or model files. Public titles are unmoderated and can change.
 

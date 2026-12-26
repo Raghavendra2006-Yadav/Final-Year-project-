@@ -14,8 +14,8 @@ const port = Number(arg('--port') || process.env.PORT || 5173);
 const host = arg('--host') || '127.0.0.1';
 createServer(async (req, res) => {
   try {
-    const q = new Request('http://localhost' + req.url, { method: req.method });
-    const reply = await handler.fetch(q,{DB});
+    const q = new Request('http://localhost' + req.url, {method:req.method,headers:req.headers,...(req.method==='POST'?{body:req,duplex:'half'}:{})});
+    const reply = await handler.fetch(q,{DB,TL_VAPID:process.env.TL_VAPID});
     res.writeHead(reply.status, Object.fromEntries(reply.headers.entries()));
     if (reply.body) for await (const chunk of reply.body) res.write(chunk);
     res.end();

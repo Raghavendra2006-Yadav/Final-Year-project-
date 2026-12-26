@@ -8,7 +8,7 @@
 
 ## Teen minute ka demo
 
-1. **Sources & methods** kholo. Har feed ka time aur live ya saved status dikhao. 12 YouTube channels ke saath Mastodon, Hacker News aur Bluesky bhi hain. Ye selected sample hai.
+1. **Sources & methods** kholo. Har feed ka time aur live ya saved status dikhao. 39 YouTube channels ke saath Mastodon, Hacker News aur Bluesky bhi hain. Ye selected sample hai.
 2. **YouTube watchlist** mein score wale video ko kholo. Abhi 10,000 views hain toh agle 24 ghante ka target kam se kam 15,000 views hai. Tree SHAP se dikhao ki kis input ne score badhaya ya ghataya. Ye association hai. Isse cause prove nahi hota.
 3. **Prediction history** par original score, due time aur observed views dikhao. Pehla valid count 24 ghante se 25 ghante 15 minute ke beech aana chahiye. Data miss hua toh Unknown rahega. Verified predictions hi live accuracy mein aati hain.
 4. **Model monitor** mein same 2,028 historical IN + US videos par pehle 1,487 aur ab 1,502 correct dikhao. 74.06% historical accuracy hai. Brand new channels ke simulation mein 72.58% tha. Test comparison development mein dekha gaya tha. Ab agla fair test future observations hain.

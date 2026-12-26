@@ -1,5 +1,6 @@
 // build.mjs injects our public page, scripts and compact aggregate reports here.
 import { feeds, modelBase, parseFeed } from './core.mjs';
+import { handlePush,dispatchPush } from './push.mjs';
 import { archive } from './ledger.mjs';
 const assets = /* @assets */ {};
 const safety = {
@@ -45,15 +46,22 @@ async function pull(key) {
   return packet;
 }
 export default {
-  async fetch(request,env={}) {
+  async fetch(request,env={},ctx={}) {
     const url = new URL(request.url),
       path = url.pathname;
+    if(path==='/api/creator-push'){
+      try{return await handlePush(request,env)}catch{return failure(503,'Background alerts unavailable')}
+    }
     if (!['GET', 'HEAD'].includes(request.method)) return failure(405, 'Read only');
     if(path==='/api/pulse'||path==='/api/stream'){
       const packets=(await Promise.all(Object.keys(feeds).map(k=>pull(k).catch(()=>null)))).filter(Boolean);
       let ledger;
       try{ledger=await archive(env.DB,JSON.parse(assets['/global.json'][1]),packets,Date.now(),JSON.parse(assets['/expanded.json'][1]),JSON.parse(assets['/feed.json'][1]))}
       catch(err){console.error('TrendLens archive unavailable',String(err.message).slice(0,200));ledger={available:false}}
+      if(path==='/api/pulse'&&request.method==='GET'&&env.TL_VAPID&&ledger.available){
+        const send=dispatchPush(env,packets,JSON.parse(assets['/global.json'][1]),ledger.calibration?.offset).catch(()=>console.warn('Alert queue unavailable'));
+        if(ctx.waitUntil)ctx.waitUntil(send);else await send;
+      }
       const result=path==='/api/pulse'?{online:packets.length,available:ledger.available,...ledger.summary,trial:ledger.trial,shadow:ledger.shadow,version:ledger.version} : {packets,ledger};
       return Response.json(result,{headers:{...safety,'Cache-Control':'no-store'}})
     }

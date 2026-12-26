@@ -4,6 +4,10 @@
 
 [**Open the public dashboard**](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site) · [Live app guide](live/README.md) · [Viva walkthrough](docs/DEMO.md)
 
+## Creator feed
+
+Open [For you](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#creator) to pick multiple interests. The dashboard covers **39 YouTube channels, 15 categories and 45 subtopics**. Try Food and Travel, narrow Food to Recipes, then choose a minimum breakout score. [Watchlist](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#alerts) shows only matching live uploads from the last 72 hours. Clear interests under Edit interests to return to general rules. The other social feeds remain available in the research views.
+
 ## December 2026 results
 
 [**Compare models and replay predictions**](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#experiments) · [**Present the project**](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/viva) · [Methods, limitations and interview guide](docs/DECEMBER.md)
@@ -22,7 +26,7 @@ A **separate XGBoost model** estimates whether an individual video will gain 50%
 
 ## Public dashboard
 
-TrendLens checks public feeds from 12 selected YouTube channels, Mastodon, Bluesky and Hacker News. The dashboard refreshes every five minutes while visible. The public deployment also has an hourly collection schedule. Open [prediction history](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#history) for next-day outcomes or [model monitoring](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#quality) for historical evaluation.
+TrendLens checks public feeds from 39 selected YouTube channels, Mastodon, Bluesky and Hacker News. The dashboard refreshes every five minutes while visible. The public deployment also has an hourly collection schedule. Open [prediction history](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#history) for next-day outcomes or [model monitoring](https://trendlens-raghavendra.adarsh-mishr-5490.chatgpt.site/#quality) for historical evaluation.
 
 The original 14-input XGBoost release uses **45,011 distinct training videos** from 375,942 chart records in ten markets. On the same 2,028 historical India and US examples, accuracy rose from 73.32% to 74.06% and ROC-AUC from 0.776 to 0.806. An all-new-channel simulation scored 72.58%. Only future settled forecasts can measure current accuracy. See [datasets, training and all 15 capabilities](live/README.md) and the [optional backend](ops/README.md).
 

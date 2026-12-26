@@ -1,3 +1,5 @@
+import {createStudio} from '/creator.mjs';
+import {classifyVideo,topics} from '/interests.mjs';
 import {notifier,composeLinks} from '/notify.mjs';
 import {signals,predictVideo,predictRaw,explainTrees,drift} from '/forecast.mjs';
 import {forecastState} from '/ledger.mjs';
@@ -138,6 +140,7 @@ const filter = (text) =>
   esc(query) +
   '">';
 const pages = {
+  creator:['For you','star','For you','Personalize your YouTube trends and alerts.'],
   overview: [
     'Overview',
     'overview',
@@ -210,7 +213,7 @@ let data = {},
   noticeTimer;
 let state = {filter:'All',edge:0,language:'auto',
   sort: 'score',
-  channel: 'all',
+  channel: 'all',category:'all',
   tagOrder: 'uses',
   social: 'bluesky',
   history: 'test',
@@ -226,14 +229,14 @@ function toast(s) {
 }
 function route() {
   const id = location.hash.slice(1);if(id!=='links')semantic=null;
-  current = Object.hasOwn(pages, id) ? id : 'overview';
+  current = Object.hasOwn(pages, id) ? id : 'creator';
   query = '';
   $('#side').classList.remove('open');
   $('#menu').setAttribute('aria-expanded', 'false');
   $('#nav').innerHTML = Object.entries(pages)
     .map(
       ([k, [label, ic]]) =>
-        (k === 'overview'
+        (k === 'creator'
           ? '<div class="grouplabel">Monitor</div>'
           : k === 'sentiment'
             ? '<div class="grouplabel">Analysis</div>'
@@ -259,12 +262,13 @@ function route() {
 }
 function rollup() {
   // Each score uses its own captured age. A cached feed cannot age into a new inference.
+  const speeds=new Map((ledger.momentum||[]).map(m=>[m.id,m.perHour]));
   videos = Object.keys(channels)
     .flatMap((key) =>
       (data[key]?.rows || []).map((row) => {
         const hours = (data[key].at - row.published) / 3600000;
         return {
-          ...row,
+          ...row,...classifyVideo(row),speed:speeds.get(row.id),
           hours,
           channelName:channels[key][1],pred:predictVideo(boost,{...row,channelName:channels[key][1]},data[key].at,ledger.calibration?.offset||0),
           at: data[key].at,
@@ -360,7 +364,7 @@ async function sync(manual = false) {
     try {
       localStorage.setItem('tl-feeds-v1', JSON.stringify(data));
     } catch {}
-    if (!['research','sentiment','media','brief'].includes(current)&&!(current==='alerts'&&$('#watchword')?.value)&&!(current==='links'&&(semantic||$('#embed')?.disabled))) {
+    if (!(current==='creator'&&studio.editing())&&!['research','sentiment','media','brief'].includes(current)&&!(current==='alerts'&&$('#watchword')?.value)&&!(current==='links'&&(semantic||$('#embed')?.disabled))) {
       const input = document.activeElement?.id === 'search' ? $('#search') : null;
       const caret = input?.selectionStart;
       render();
@@ -538,7 +542,7 @@ const vRow = (v, full = false) =>
   '<div><span class="clip">' +
   esc(v.title) +
   '</span><span class="meta">' +
-  esc(channels[v.channel][1]) +
+  esc(channels[v.channel][1]) + ' · '+esc(topics[v.category]?.[0]||'Other')+
   ' · ' +
   compact(v.views) +
   ' views' +
@@ -552,6 +556,7 @@ const videoCSV = (items) =>
   items.map((v) => ({
     title: v.title,
     channel: channels[v.channel][1],
+    category:topics[v.category]?.[0],subtopic:v.sub,
     published: new Date(v.published).toISOString(),
     views: v.views,
     score: v.pred?.score ?? '',
@@ -701,6 +706,7 @@ function videoPage() {
   const options = [['all', 'All channels'], ...Object.entries(channels).map(([k, v]) => [k, v[1]])];
   const list = videos.filter(
     (v) =>
+      (state.category==='all'||v.category===state.category) &&
       (v.channel === state.channel || state.channel === 'all') &&
       matches(v.title + ' ' + channels[v.channel][1]),
   );
@@ -710,6 +716,7 @@ function videoPage() {
   return (
     '<div class="options">' +
     filter('Search videos') +
+    selection('categoryFilter',[['all','All interests'],...Object.entries(topics).map(([k,v])=>[k,v[0]])],state.category,'Filter by category') +
     selection('channelFilter', options, state.channel, 'Filter channel') +
     seg(
       'sort',
@@ -1111,6 +1118,8 @@ function sourcesPage() {
     url: feeds[k],
   }));
   return (
+    card('Creator recommendations','Personalized YouTube feed',
+      '<p class="sub">We match phrases in titles and short descriptions with the channel focus. Ambiguous videos can be misclassified. Topic scores sum the available video probabilities. The optional AI pass uses multilingual sentence similarity and TinyCLIP thumbnails for ranking only. Alerts use the same category filters with or without AI.</p>'+link('creator','Manage interests'))+
     card(
       'Data availability',
       'Refresh runs every five minutes while this tab is visible. Timestamps show retrieval time. Upstream figures may lag.',
@@ -1179,7 +1188,7 @@ function explainVideo(id,trial=false,shadow=false) {
       '<div><h3>' +
       esc(v.title) +
       '</h3><p class="sub">' +
-      esc(channels[v.channel][1]) +
+      esc(channels[v.channel][1]) + ' · '+esc(topics[v.category]?.[0]||'Other')+
       ' · ' +
       age(v.hours) +
       ' old</p></div></div>' +
@@ -1229,6 +1238,7 @@ function render() {
   chartConfig = null;
   rows = [];
   ui.innerHTML = {
+    creator:()=>{const page=studio.view();rows=page.rows;return page.html},
     overview,
     videos: videoPage,
     tags: tagPage,
@@ -1242,12 +1252,15 @@ function render() {
   }[current]();
   if(current==='media'){activeCleanup=mountMedia($('#extension'),mediaURL,videos);mediaURL=''}
   if(current==='brief')activeCleanup=mountBrief($('#extension'),content());
-  highlightAlerts(false);
+  if(!busy)highlightAlerts(false);
   freshness();
   draw();
   $('#export').disabled = !rows.length;
 }
 const delivery=notifier(window);
+const studio=createStudio({esc,card,chip,empty,link,selection,compact,thumb,pct,age,toast,render,delivery,videoCSV,getVideos:()=>videos});
+const alertList=()=>studio.personal()?studio.matches():makeAlertList(content(),rules);
+
 let ledger={available:false},boost,expanded,chartStudy,wikiStudy,windowStudy,feedModel,chartModel,contextModel,decStudy,launchStudy,mediaURL='',activeCleanup;
 let rules=[],readAlerts=[];
 try{rules=JSON.parse(localStorage.getItem('tl-rules')||'[]');readAlerts=JSON.parse(localStorage.getItem('tl-read')||'[]')}catch{}
@@ -1255,12 +1268,15 @@ function remember(){
  try{localStorage.setItem('tl-rules',JSON.stringify(rules));localStorage.setItem('tl-read',JSON.stringify(readAlerts.slice(-500)))}catch{toast('Could not persist browser preferences.')}
 }
 const content=()=>asItems(data,videos,tags);
+let lastMatches=new Set();
 function highlightAlerts(manual){
- const list=makeAlertList(content(),rules).filter(x=>!readAlerts.includes(x.url));
- if(manual)delivery.deliver(list);
+ const list=alertList().filter(x=>!readAlerts.includes(x.url));
+ if(manual&&!studio.background())delivery.deliver(list);
+ const newlyMatched=list.filter(x=>!lastMatches.has(x.url));
+ lastMatches=new Set(list.map(x=>x.url));
  const alertNav=$('#nav a[href="#alerts"]');
  if(alertNav){alertNav.querySelector('small')?.remove();if(list.length)alertNav.insertAdjacentHTML('beforeend','<small class="count">'+list.length+'</small>')}
- if(list.length&&current!=='alerts'&&manual)toast(list.length+' new alert matches · Open Watchlist');
+ if(newlyMatched.length&&current!=='alerts'&&manual)toast(newlyMatched.length+' new alert match'+(newlyMatched.length===1?'':'es')+' · Open Watchlist');
 }
 const exactRate=x=>(100*x).toFixed(2)+'%';
 function currentView(){
@@ -1465,8 +1481,13 @@ function shareMatch(item){
  }catch{return ''}
 }
 function alertsView(){
- const list=makeAlertList(content(),rules); rows=list;
- return card('Personal watchlist','Rules and read status stay in this browser. Matches update while the page is open.',
+ const list=alertList(); rows=list;
+ if(studio.personal())return card('Following your interests',studio.label(),
+ '<p class="sub">Your general keyword rules are paused while you use creator alerts. '+link('creator','Edit interests')+'</p>')+studio.deliveryPanel()+
+ card('Your matches',list.length+' live uploads · last 72 hours',
+ list.map(x=>'<div class="listrow"><div>'+external(x.url,x.title)+'<div class="tiny">'+esc(x.metric)+'</div>'+shareMatch(x)+'</div>'+(readAlerts.includes(x.url)?'':chip('New','green'))+'</div>').join('')||empty('No current matches. Review your score threshold or wait for new uploads.'),
+ '<button class="link" data-watch="read">Mark all read</button>');
+ return '<div class="insight"><b>Get alerts by category</b>'+link('creator','Choose interests')+'</div>'+card('Personal watchlist','Rules and read status stay in this browser. Matches update while the page is open.',
  '<div class="options"><input id="watchword" maxlength="60" placeholder="Topic or channel" aria-label="Topic or channel">'+
  selection('watchsource',['All','YouTube','Mastodon','Hacker News','Bluesky'].map(s=>[s,s]),'All','Source')+
  selection('watchscore',[['0','Any score'],['50','YouTube ≥ 50%'],['70','YouTube ≥ 70%'],['90','YouTube ≥ 90%']],'0','Minimum breakout score')+
@@ -1538,7 +1559,7 @@ document.addEventListener('click', (e) => {
   if(d.media){mediaURL='/thumb/'+d.media;$('#dialog').close();location.hash='media'}
   if('remove' in d){rules.splice(Number(d.remove),1);remember();render()}
   if(d.watch==='notify'){
-    delivery.toggle(makeAlertList(content(),rules)).then(message=>{render();toast(message)});
+    delivery.toggle(alertList()).then(message=>{render();toast(message)});
     return;
   }
   if(d.watch==='read'){readAlerts=[...new Set([...readAlerts,...rows.map(t=>t.url)])];remember();render()}
@@ -1587,7 +1608,7 @@ document.addEventListener('input', (e) => {
   }
 });
 document.addEventListener('change', (e) => {
-  const prop = { slice:'slice',caseDay:'caseDay',decEvent:'decEvent',chartsEvent:'chartsEvent',wikiEvent:'wikiEvent',language:'language',channelFilter: 'channel', topicFilter: 'topic', chartFilter: 'chart' }[
+  const prop = { slice:'slice',caseDay:'caseDay',decEvent:'decEvent',chartsEvent:'chartsEvent',wikiEvent:'wikiEvent',language:'language',categoryFilter:'category',channelFilter: 'channel', topicFilter: 'topic', chartFilter: 'chart' }[
     e.target.id
   ];
   if (prop) {
@@ -1623,6 +1644,7 @@ async function start() {
     } catch {}
     render();
     await sync();
+    studio.refresh();
     setInterval(() => {
       if (!document.hidden) sync();
     }, 300000);

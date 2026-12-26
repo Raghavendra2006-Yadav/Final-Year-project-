@@ -19,13 +19,15 @@ export function notifier(win) {
   try {
     const prefs=JSON.parse(win.localStorage.getItem(key)||'{}');
     enabled=Boolean(prefs.enabled)&&supported()&&win.Notification.permission==='granted';
-    if(Array.isArray(prefs.sent))known=new Set(prefs.sent.slice(-400));
+    if(Array.isArray(prefs.sent))known=new Set(prefs.sent.slice(-1000));
   }catch{}
   const save=()=>{
-    known=new Set([...known].slice(-400));
+    known=new Set([...known].slice(-1000));
     try{win.localStorage.setItem(key,JSON.stringify({enabled,sent:[...known]}))}catch{}
   };
   return {
+    enabled:()=>enabled,
+    remember(items){for(const item of items)known.add(item.url);save()},
     label:()=>!supported()?'Browser alerts unavailable':enabled?'Turn off browser alerts':'Enable browser alerts',
     supported,
     async toggle(items) {
@@ -42,11 +44,16 @@ export function notifier(win) {
     },
     deliver(items){
       if(!enabled||!supported()||win.Notification.permission!=='granted')return 0;
+      try{
+        const state=JSON.parse(win.localStorage.getItem(key)||'null');
+        if(state&&!state.enabled){enabled=false;return 0}
+        for(const url of state?.sent||[])known.add(url);
+      }catch{}
       const fresh=items.filter(x=>x.status==='live'&&!known.has(x.url));
       if(!fresh.length)return 0;
       try{
         const message=new win.Notification('TrendLens · '+fresh.length+' new matches',{
-          body:fresh[0].title.slice(0,130),tag:'trendlens-watchlist'
+          body:((fresh[0].category?fresh[0].metric+' · ':'')+fresh[0].title).slice(0,174),tag:'trendlens-watchlist'
         });
         message.onclick=()=>{win.focus();win.location.hash='alerts';message.close()};
         for(const x of fresh)known.add(x.url);

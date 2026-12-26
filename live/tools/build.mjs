@@ -22,7 +22,7 @@ export function build(out) {
   delete graph.replay;
   assets['/research.json'] = ['application/json', JSON.stringify(graph)];
   const inline=name=>read('src/'+name+'.mjs').replace(/^import .*$/gm,'').replace(/^export (?!default)/gm,'');
-  const worker=['core','forecast','ledger','worker'].map(inline).join('\n')
+  const worker=['core','forecast','ledger','interests','push','worker'].map(inline).join('\n')
     .replace('/* @assets */ {}', () => JSON.stringify(assets));
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, worker);
