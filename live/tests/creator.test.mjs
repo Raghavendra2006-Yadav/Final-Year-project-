@@ -121,3 +121,23 @@ test('all 15 categories can deliver a matching alert independently',()=>{
    assert.ok(list.every(x=>x.category===c),c);
  }
 });
+
+test('geographic terms are gated by travel intent or channel context',()=>{
+ for(const [title,channel,expected] of [
+   ['Tibet in an Alto','monkey','Destinations'],
+   ['My first day in Costa Rica','abrar','Destinations'],
+   ['Exploring Darjeeling','','Destinations'],
+   ['दिघा नहीं, मनाली घूमने गए','','Destinations'],
+   ['Lost among volcanoes and rainforests','abrar','Adventure'],
+   ['Delhi election results','ndtv','Politics'],
+   ['Test century against Australia','star','Cricket'],
+   ['Roblox trip to Tibet','total','Open world'],
+   ['Kolkata street food tour','foodie','Street food'],
+   ['Budget trip to Bali','drew','Budget trips'],
+   ['Tibet border talks','aaj','']
+ ])assert.equal(classifyVideo({title,channel}).sub,expected,title);
+});
+test('72 hour age limit uses delivery time even when the feed is still fresh',()=>{
+ const old={...food,published:now-72*hour-1,at:now-60000};
+ assert.equal(creatorAlerts([old],profile,now).length,0);
+});

@@ -4,8 +4,8 @@ import {channels} from './core.mjs';
 export const topics = {
   food: ['Food', {
     'Street food':'street food|streetfood|street foods|street vendor|chaat|phuchka|golgappa|pani puri|momos|rolls|चाट|गोलगप्पे|ফুচকা',
-    'Recipes':'recipes|recipe|cooking|kitchen|food recipes|fish fry|chicken curry|biryani|biriyani|paneer|pasta|baking|curry|dosa|masala|thali|खाना|बिरयानी|रेसिपी|सब्जी|রান্না|বিরিয়ানি',
-    'Food reviews':'restaurant|restaurants|food review|food tour|food vlog|buffet|food challenge|dhaba|cafe|foodie|ढाबा|स्ट्रीट फूड|restaurant review|food tasting|food blogger',
+    'Recipes':'recipes|recipe|cooking|kitchen|food recipes|cooking tips|cook with me|fish fry|chicken curry|biryani|biriyani|paneer|pasta|baking|curry|dosa|masala|thali|खाना|बिरयानी|रेसिपी|सब्जी|রান্না|বিরিয়ানি',
+    'Food reviews':'restaurant|restaurants|food review|food tour|food vlog|buffet|food challenge|dhaba|cafe|foodie|ढाबा|स्ट्रीट फूड|restaurant review|taste test|tasting menu|food tasting|food blogger',
   },'Try a local version and show the cost, portions and your verdict.'],
   travel: ['Travel', {
     'Budget trips':'budget travel|budget trip|budget tour|budget travelling|hostel|cheap flights|train journey|backpacking|backpacker|बजट ट्रिप',
@@ -18,27 +18,27 @@ export const topics = {
     'Celebrities':'celebrity|actor|actress|paparazzi|red carpet|srk|सलमान खान',
   },'Break down three details fans may have missed, in your own words.'],
   tech: ['Technology', {
-    'AI':'ai|artificial intelligence|machine learning|deep learning|gemini|chatgpt|llm|openai|claude|एआई',
-    'Gadgets':'mobile|phone|iphone|android|smartphone|laptop|tablet|unboxing|pixel|samsung|फोन|मोबाइल',
+    'AI':'ai|artificial intelligence|machine learning|deep learning|gemini|chatgpt|llm|openai|claude|anthropic|llama|chatbot|एआई',
+    'Gadgets':'mobile|phone|iphone|android|smartphone|smartphones|laptop|laptops|tablet|oneplus|motorola|realme|macbook|ipad|unboxing|pixel|samsung|फोन|मोबाइल',
     'Coding':'coding|web development|programming|javascript|python|java|github|linux|developer|software|reactjs|कोडिंग',
   },'Test one claim in a short practical demo and share the results.'],
   gaming: ['Gaming', {
     'BGMI & shooters':'bgmi|pubg|free fire|freefire|freefireindia|valorant|fortnite|call of duty|warzone|chicken dinner|solo vs squad|esports',
     'Open world':'gta|gta5|gta6|gta v|minecraft|roblox|grand theft auto',
-    'Gameplay':'gameplay|gaming|gamer|playthrough|speedrun|livestream gaming|गेमिंग',
+    'Gameplay':'gameplay|gaming|gamer|playthrough|speedrun|horror game|moba|multiplayer|livestream gaming|गेमिंग',
   },'Record a challenge run and explain the move that changed the outcome.'],
   education: ['Education', {
     'Entrance exams':'jee|neet|upsc|ssc|gate exam|board exams|exam|exams|pyq|परीक्षा|नीट|पढ़ाई',
-    'Science':'science|physics|chemistry|biology|nasa|spacewalk|astronomy|experiment|spacecraft|विज्ञान',
+    'Science':'science|physics|chemistry|astronomy|telescope|oxygen|quantum mechanics|solar system|rocket|biology|nasa|spacewalk|astronomy|experiment|spacecraft|विज्ञान',
     'Study skills':'study|study plan|revision|maths|mathematics|lecture|syllabus|class 10|class 12|पाठ्यक्रम',
   },'Explain the concept with one solved example and a practice question.'],
   fitness: ['Fitness', {
-    'Training':'workout|gym|exercises|exercise|fitness|abs|biceps|cardio|bodybuilding|muscle|एक्सरसाइज',
+    'Training':'workout|gym|exercises|exercise|fitness|abs|biceps|cardio|bodybuilding|muscle|weightlifting|squats|deadlift|एक्सरसाइज',
     'Yoga':'yoga|asanas|meditation|pranayama|योग|प्राणायाम',
     'Nutrition':'nutrition|diet|protein|supplements|healthy habits|पोषण',
   },'Show a beginner-friendly routine and explain what you changed over time.'],
   finance: ['Finance', {
-    'Markets':'stock market|stocks|nifty|sensex|trading|market outlook|share market|शेयर बाजार',
+    'Markets':'stock market|demat|ipo|stocks|nifty|sensex|trading|market outlook|share market|शेयर बाजार',
     'Banking':'banking|bank|upi|credit card|debit card|rbi|loan|बैंक',
     'Personal finance':'mutual fund|mutual funds|investing|investments|sip|saving money|income tax|insurance|finance|निवेश',
   },'Explain the key terms using a fictional budget and a worked example.'],
@@ -48,7 +48,7 @@ export const topics = {
     'Skin & hair':'skincare|skin care|haircare|hairstyle|hair routine',
   },'Recreate a look at two price points and compare the results.'],
   sports: ['Sports', {
-    'Cricket':'cricket|ipl|ipl2027|bcci|odi|t20|t20i|ashes|test match|wtc|wicket|क्रिकेट|आईपीएल|ক্রিকেট',
+    'Cricket':'cricket|ipl|ipl2027|bcci|odi|t20|t20i|ashes|cricbuzz|cricket highlights|test century|ipl auction|batting|bowling|fast bowler|test match|wtc|wicket|क्रिकेट|आईपीएल|ক্রিকেট',
     'Football':'football|soccer|premier league|fifa|uefa|goals|फुटबॉल',
     'Other sports':'badminton|tennis|olympics|nba|basketball|kabaddi|sports|खेल',
   },'Use three match statistics to explain a turning point.'],
@@ -63,7 +63,7 @@ export const topics = {
     'World':'world news|diplomacy|geopolitics|united nations|international news|विदेश',
   },'Build a short timeline and verify each claim against primary sources.'],
   music: ['Music', {
-    'Songs':'song|songs|music|lyrical|lyrics|music video|official audio|unplugged|गाना|गीत|গান',
+    'Songs':'song|songs|music|lyrical|lyrics|music video|official audio|unplugged|acoustic|soundtrack|गाना|गीत|গান',
     'Dance':'dance|choreography|dancer|डांस',
     'Remixes':'remix|dj mix|mashup|lofi|lo fi|रीमिक्स',
   },'Discuss the production choices and demonstrate a technique with original audio.'],
@@ -92,6 +92,27 @@ function cues(s){
   }
   return found;
 }
+// Use locations as evidence only in travel contexts. A country name in a news
+// headline or a cricket result should never generate a destination alert.
+const travelPlaces = [
+  'tibet','himalayas','ladakh','spiti','manali','shimla','goa','kerala','kashmir',
+  'sikkim','darjeeling','meghalaya','gangtok','shillong','sundarbans','kolkata','digha',
+  'puri','varanasi','prayagraj','jaipur','udaipur','delhi','mumbai','andaman','lakshadweep',
+  'agra','rishikesh','kedarnath','ooty','coorg','munnar','kutch','bhutan','nepal','sri lanka',
+  'thailand','vietnam','bali','maldives','china','japan','singapore','dubai','costa rica',
+  'spain','italy','portugal','france','norway','iceland','switzerland','london','paris','tokyo',
+  'peru','brazil','indonesia','malaysia','canada','mexico','egypt','turkey','georgia','morocco',
+  'south africa','australia','new zealand','कश्मीर','तिब्बत','मनाली','गोवा','दार्जिलिंग','দার্জিলিং','দিঘা'
+];
+function travelCue(title,prior){
+  const text=normalizeText(title);
+  const context=prior==='travel'||(!prior&&/ (?:visiting|exploring|explore|backpacking|visited|trip to|travelling to|days in|reached|ghumne|pohoch gaye|घूमने|पहुँचे) /.test(text));
+  if(!context)return null;
+  const adventure=['volcanoes','volcano','rainforests','rainforest','jungle trek','base camp','mountains','wilderness','scuba diving','safari','glacier','kayaking','snow trek','पर्वत'].find(w=>text.includes(' '+w+' '));
+  if(adventure)return {category:'travel',sub:'Adventure',phrase:adventure};
+  const place=travelPlaces.find(w=>text.includes(' '+w+' '));
+  return place?{category:'travel',sub:'Destinations',phrase:place}:null;
+}
 export function classifyVideo({channel,title,summary}){
   const prior=channels[channel]?.[2], hits=cues(title);
   const game=hits.find(h=>h.category==='gaming');
@@ -102,7 +123,9 @@ export function classifyVideo({channel,title,summary}){
   if(!best&&(!prior||prior==='lifestyle'||prior==='news'||prior==='business')){
     best=hits.find(h=>h.phrase.includes(' ')||!prior);
   }
+  if(!best)best=travelCue(title,prior);
   if(!best&&prior)best=cues(summary).find(h=>h.category===prior);
+  if(!best&&prior==='travel')best=travelCue(summary,prior);
   if(!best&&!prior)best=cues(summary)[0];
   const literal=!prior?Object.entries(topics).find(([,v])=>v[0].toLowerCase()===normalizeText(title).trim())?.[0]:'';
   const category=best?.category||prior||literal||'';
@@ -124,7 +147,7 @@ export function fitsProfile(v,p){
 }
 export function alertEligible(v,p,now=Date.now()){
   return !p.paused&&fitsProfile(v,p)&&v.source==='live'&&v.at<=now+60000&&now-v.at<600000&&
-    v.at>=v.published&&v.at-v.published<=72*36e5&&
+    v.at>=v.published&&now-v.published<=72*36e5&&
     (!p.minimum||(Number.isFinite(v.pred?.score)&&100*v.pred.score>=p.minimum));
 }
 export function recommendations(videos,p,now=Date.now()){
